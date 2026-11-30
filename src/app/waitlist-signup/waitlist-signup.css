@@ -19,28 +19,28 @@
   white-space: nowrap;
 }
 
-.widget-waitlist-form input,
+.widget-waitlist-form input[type="email"],
 .widget-waitlist-form button {
   min-height: 52px;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   font: inherit;
 }
 
-.widget-waitlist-form input {
+.widget-waitlist-form input[type="email"] {
   width: 100%;
   min-width: 0;
   padding: 0 14px;
-  border: 1px solid rgba(106, 13, 173, 0.2);
+  border: 1px solid var(--waitlist-border, rgba(106, 13, 173, 0.2));
   outline: none;
-  background: #fff;
-  color: #27202b;
+  background: var(--waitlist-surface, #fff);
+  color: var(--waitlist-text, #27202b);
   font-size: 14px;
   font-weight: 700;
 }
 
 .widget-waitlist-form input:focus {
-  border-color: #8127a8;
-  box-shadow: 0 0 0 3px rgba(106, 13, 173, 0.12);
+  border-color: var(--waitlist-accent, #8127a8);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--waitlist-accent, #6a0dad) 12%, transparent);
 }
 
 .widget-waitlist-form button,
@@ -86,7 +86,7 @@
 
 .widget-waitlist-error {
   margin-top: 8px;
-  color: #a02e25;
+  color: var(--waitlist-error, #a02e25);
   font-size: 12px;
   font-weight: 700;
 }
@@ -96,7 +96,7 @@
   gap: 10px;
   margin: 16px 0 0;
   padding: 0;
-  color: #542165;
+  color: var(--waitlist-muted, #542165);
   font-size: 17px;
   font-weight: 850;
   line-height: 1.35;
@@ -155,4 +155,21 @@
     text-align: center;
   }
 
+}
+
+:host-context(app-waitlist-page) input::placeholder { color: var(--waitlist-muted); }
+:host-context(app-waitlist-page) .widget-waitlist-form button {
+  background: linear-gradient(110deg, var(--waitlist-gold), var(--warning));
+  color: var(--waitlist-on-accent);
+}
+:host-context(app-waitlist-page) .widget-waitlist-form button:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--waitlist-gold);
+}
+:host-context(app-waitlist-page) .widget-waitlist-form button:focus-visible {
+  outline: 2px solid var(--waitlist-accent);
+  outline-offset: 4px;
+}
+:host-context(app-waitlist-page) .widget-waitlist-perks li::before {
+  background: var(--waitlist-surface);
+  color: var(--waitlist-gold);
 }

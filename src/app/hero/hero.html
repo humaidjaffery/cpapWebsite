@@ -1,377 +1,131 @@
-<!DOCTYPE html>
-<html lang="en">
-  <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-F62PTFES61"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
+<div class="landing-page">
+  <div class="bg-decoration" aria-hidden="true">
+    <div class="bg-circle bg-circle-1"></div><div class="bg-circle bg-circle-2"></div>
+    <div class="bg-line"></div>
+  </div>
+  <header class="header" [class.expanded]="expandedHeader()">
+    <a class="header-left" href="/" aria-label="DreamSeal home">
+      <img src="/dreamseal_logo.png" alt="" width="48" height="48" />
+      <span class="logo-title">DreamSeal</span>
+    </a>
+    <div class="header-actions" [attr.inert]="!expandedHeader() ? '' : null">
+      <a class="contact-link" href="#contact-section">Our story</a>
+      <button class="btn btn-primary" aria-label="Become a founding member" (click)="openSignup()">
+        <span class="full-cta-label">Become a founding member</span><span class="compact-cta-label" aria-hidden="true">Founding member</span>
+      </button>
+    </div>
+  </header>
 
-      gtag('config', 'G-F62PTFES61');
-    </script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DreamSeal</title>
-    <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-    <script src="https://t.contentsquare.net/uxa/4469fe2aba4db.js"></script>
-  </head>
-  <body>
-  <div class="export-wrapper">
-    <div class="bg-decoration">
-          <div class="bg-circle bg-circle-1"></div>
-          <div class="bg-circle bg-circle-2"></div>
-          <div class="bg-line bg-line-1"></div>
-          <!-- <div class="bg-line bg-line-2"></div> -->
-          <!-- <div class="bg-line bg-line-3"></div> -->
+  <main>
+    <div class="story-track" #track>
+      <div class="story-stage" #stage>
+        <div class="traveling-visual">
+          <div class="mask-visual" [attr.inert]="activeChapter() !== 0 ? '' : null">
+            @if (!stacked()) { <ng-container [ngTemplateOutlet]="maskViewer" /> }
+          </div>
+          <div class="phone-visual" aria-hidden="true">
+            <img class="phone-image" src="/photo1.png" alt="" width="753" height="1280" />
+            <div class="scan-placeholder" [class.visible]="activeChapter() < 2">
+              <span class="app-overline">DREAMSEAL</span>
+              <h3>Let’s find your fit.</h3>
+              <p>Position your face in the guide.</p>
+              <div class="face-guide">
+                <svg viewBox="0 0 200 240" fill="none" aria-hidden="true">
+                  <path class="guide-ring" d="M100 12C44 12 20 51 24 113c3 63 30 113 76 113s73-50 76-113C180 51 156 12 100 12Z" />
+                  <path class="face-line" d="M61 96c9-7 18-7 27 0m24 0c9-7 18-7 27 0M99 99l-9 43h19m-33 25c16 12 32 12 48 0" />
+                  <path class="face-mesh" d="M33 65l139 97M31 151L164 53M53 199L146 25M53 28l94 173M25 108h150M35 155h130M60 60h80M100 12v214" />
+                </svg>
+                <span class="scan-line"></span>
+              </div>
+              <span class="scan-status"><i></i> Guided face scan</span>
+              <p class="demo-note">Scanning demo coming soon</p>
+            </div>
+            <div class="delivery-image" [class.visible]="activeChapter() === 3">
+              <img src="/photo3.png" alt="" width="760" height="1280" />
+            </div>
+          </div>
         </div>
 
-        <div class="page-wrapper">
-          <!-- HERO / ABOVE THE FOLD -->
-          <section class="hero-section" id="hero">
-            <header class="header" [class.show-gradient]="showHeaderInput">
-              <div class="header-left">
-                <div class="logo-mark">
-                  <img
-                    src="/dreamseal_logo.png"
-                    alt="DreamSeal logo"
-                    width="48"
-                    height="48"
-                  />
-                </div>
-                <div class="logo-text-block">
-                  <div class="logo-title">DreamSeal</div>
-                </div>
-              </div>
-
-              <div class="header-actions">
-                <input
-                  class="header-waitlist-input"
-                  [class.visible]="showHeaderInput"
-                  type="email"
-                  [(ngModel)]="emailOrPhone"
-                  name="emailOrPhone"
-                  placeholder="Enter your Email"
-                  aria-label="Email"
-                />
-                <button 
-                  class="btn btn-primary" 
-                  [class.visible]="showHeaderInput"
-                  data-media-type="banani-button"
-                  type="button"
-                  (click)="joinWaitlist()"
-                >
-                  Join the waitlist
-                </button>
-                <button
-                  class="btn btn-outline-gradient"
-                  [class.visible]="showHeaderInput"
-                  type="button"
-                  (click)="scrollToContact()"
-                >
-                  <span class="btn-outline-gradient-inner">Contact us</span>
-                </button>
-              </div>
-            </header>
-
-            <!-- Mobile-only logo section -->
-            <div class="mobile-logo-section">
-              <div class="mobile-logo-container">
-                <div class="logo-mark">
-                  <img
-                    src="/dreamseal_logo.png"
-                    alt="DreamSeal logo"
-                    width="48"
-                    height="48"
-                  />
-                </div>
-                <div class="logo-text-block">
-                  <div class="logo-title">DreamSeal</div>
-                </div>
-              </div>
-            </div>
-
-            <div class="hero-main">
-              <div class="hero-left">
-                <div class="hero-title-block">
-                  <h1 class="hero-heading">
-                    You deserve a custom fit mask
-                  </h1>
-                  <h2 class="hero-heading-accent">
-                    You deserve a CPAP experience that's actually made for you.
-                  </h2>
-                  <p class="hero-subnote">
-                    We are creating hyper-personalized masks from a facial scan and survey
-                    questions—all from the comfort of your iPhone.
-                  </p>
-                </div>
-
-                <div class="waitlist-form">
-                  <div class="waitlist-row">
-                    <input
-                      #waitInput
-                      class="waitlist-input"
-                      type="email"
-                      [(ngModel)]="emailOrPhone"
-                      name="emailOrPhone"
-                      placeholder="Email"
-                      aria-label="Enter your Email"
-                    />
-                    <button
-                      class="btn btn-primary"
-                      data-media-type="banani-button"
-                      (click)="joinWaitlist()"
-                    > 
-                      Join the waitlist
-                    </button>
-                  </div>
-                  <ul class="waitlist-perks" aria-label="Waitlist perks">
-                    <li>Discounted Early Access</li>
-                    <li>Chance to win FREE masks for LIFE</li>
-                  </ul>
-                </div>
-              </div>
-
-              <div class="hero-right" aria-hidden="true">
-                <div class="hero-product-frame">
-                  <img
-                    [src]="customMaskImage"
-                    [class.hero-person-male]="customMaskImage.includes('male')"
-                    alt=""
-                    width="1024"
-                    height="1024"
-                    fetchpriority="high"
-                  />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- BELOW THE FOLD SECTION -->
-          <section class="section-below" id="story">
-            <div class="section-heading-block section-heading-centered">
-              <h2 class="section-main-heading" style="font-size: 40px; white-space: nowrap">
-                You are <span class="heading-gradient">unique</span><br />
-                <span class="section-heading-accent">
-                  Your <span class="heading-gradient">mask</span> should be too
-                </span>
+        @for (chapter of chapters; track chapter.label; let i = $index) {
+          <section class="chapter-copy" [class.on]="activeChapter() === i" [class.copy-right]="i % 2 === 1"
+            [attr.id]="'chapter-' + i" [attr.aria-labelledby]="'chapter-title-' + i"
+            [attr.inert]="!stacked() && activeChapter() !== i ? '' : null">
+            @if (i === 0) {
+              <h1 class="chapter-title" [attr.id]="'chapter-title-' + i" [attr.aria-label]="chapter.title">
+                @for (word of chapter.words; track $index) {<span class="word" aria-hidden="true"><span [style.--word-index]="$index">{{ word }}&nbsp;</span></span>}
+              </h1>
+            } @else {
+              <h2 class="chapter-title" [attr.id]="'chapter-title-' + i" [attr.aria-label]="chapter.title">
+                @for (word of chapter.words; track $index) {<span class="word" aria-hidden="true"><span [style.--word-index]="$index">{{ word }}&nbsp;</span></span>}
               </h2>
-            </div>
-
-            <div class="phone-row phone-row-centered">
-              <img 
-                src="/photo1.png" 
-                alt="CPAP Scanner App - Photo 1" 
-                class="phone-image phone-side"
-              />
-              <img 
-                src="/photo2.png" 
-                alt="CPAP Scanner App - Photo 2" 
-                class="phone-image phone-center"
-              />
-              <img 
-                src="/photo3.png" 
-                alt="CPAP Scanner App - Photo 3" 
-                class="phone-image phone-side"
-              />
-            </div>
-
-            <div class="section-heading-block section-heading-centered">
-              <h2 class="section-main-heading">
-                Achieve full customizability through our easy app.
-              </h2>
-            </div>
-
-            <div class="steps-grid">
-              <div class="step-card">
-                <div class="step-icon-column">
-                  <iconify-icon icon="lucide:clipboard-list"></iconify-icon>
-                </div>
-                <div class="step-content-column">
-                  <div class="step-header-row">
-                    <div class="step-number-circle">1</div>
-                    <div class="step-title">
-                      Answer our research-backed survey questions
-                    </div>
-                  </div>
-                  <div class="step-description">
-                    Share how you sleep, your comfort preferences, and what hasn't
-                    worked before so we can design around you.
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-card">
-                <div class="step-icon-column">
-                  <iconify-icon icon="lucide:scan-face"></iconify-icon>
-                </div>
-                <div class="step-content-column">
-                  <div class="step-header-row">
-                    <div class="step-number-circle">2</div>
-                    <div class="step-title">Scan your face</div>
-                  </div>
-                  <div class="step-description">
-                    Use a simple guided scan to capture every contour of your face
-                    with medical-grade precision.
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-card">
-                <div class="step-icon-column">
-                  <iconify-icon icon="lucide:sparkles"></iconify-icon>
-                </div>
-                <div class="step-content-column">
-                  <div class="step-header-row">
-                    <div class="step-number-circle">3</div>
-                    <div class="step-title">
-                      Receive your ideal mask and customize 
-                    </div>
-                  </div>
-                  <div class="step-description">
-                    See your personalized mask options, then fine-tune materials,
-                    strap styles, and finishes to match your comfort and
-                    aesthetic.
-                  </div>
-                </div>
-              </div>
-
-              <div class="step-card">
-                <div class="step-icon-column">
-                  <iconify-icon icon="lucide:shopping-bag"></iconify-icon>
-                </div>
-                <div class="step-content-column">
-                  <div class="step-header-row">
-                    <div class="step-number-circle">4</div>
-                    <div class="step-title">
-                      Buy your ideal mask in one click and automatically set up
-                      refills
-                    </div>
-                  </div>
-                  <div class="step-description">
-                    Complete your purchase in a tap and set effortless refills
-                    every 6 months so you can simply sleep.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div
-              class="section-below"
-              id="contact-section"
-              style="
-                border-top: none;
-                padding-top: 32px;
-                margin-top: 32px;
-                border-radius: var(--radius-xl);
-                background: linear-gradient(
-                  135deg,
-                  rgba(106, 13, 173, 0.06),
-                  rgba(230, 196, 106, 0.14)
-                );
-                padding-bottom: 32px;
-                border: 1px solid var(--foreground);
-              "
-            >
-              <div class="section-heading-block section-heading-centered">
-                <h2 class="section-main-heading" style="color: var(--foreground)">
-                  Contact us
-                </h2>
-              </div>
-              <div
-                style="
-                  display: flex;
-                  justify-content: center;
-                  gap: 96px;
-                  align-items: center;
-                  margin-top: 20px;
-                  flex-wrap: nowrap;
-                "
-              >
-                <div
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    color: var(--foreground);
-                  "
-                >
-                  <div
-                    class="step-icon-wrapper"
-                    style="
-                      background: rgba(255, 255, 255, 0.9);
-                      border: 1px solid var(--foreground);
-                    "
-                  >
-                    <iconify-icon
-                      icon="lucide:mail"
-                      style="font-size: 20px; color: var(--foreground)"
-                    ></iconify-icon>
-                  </div>
-                  <p
-                    class="section-subtext-large"
-                    style="font-size: 18px; color: var(--foreground)"
-                  >
-                    dreamsealcpap@gmail.com
-                  </p>
-                </div>
-                <div
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    color: var(--foreground);
-                  "
-                >
-                  <div
-                    class="step-icon-wrapper"
-                    style="
-                      background: rgba(255, 255, 255, 0.9);
-                      border: 1px solid var(--foreground);
-                    "
-                  >
-                    <iconify-icon
-                      icon="lucide:phone"
-                      style="font-size: 20px; color: var(--foreground)"
-                    ></iconify-icon>
-                  </div>
-                  <p
-                    class="section-subtext-large"
-                    style="font-size: 18px; color: var(--foreground)"
-                  >
-                    480-202-3073
-                  </p>
-                </div>
-              </div>
-              <!-- Social icons row -->
-              <div class="social-row" style="margin-top: 18px;">
-                <a class="social-button" href="https://www.linkedin.com/company/112378959/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                  <iconify-icon icon="mdi:linkedin" style="font-size:28px"></iconify-icon>
-                </a>
-                <a class="social-button" href="https://www.instagram.com/dreamsealcpap/" target="_blank" rel="noopener noreferrer" aria-label="Instagram">
-                  <iconify-icon icon="mdi:instagram" style="font-size:28px"></iconify-icon>
-                </a>
-                <a class="social-button" href="https://www.youtube.com/@DreamSeal-CPAP/shorts" target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-                  <iconify-icon icon="mdi:youtube" style="font-size:28px"></iconify-icon>
-                </a>
-                <a class="social-button" href="https://www.tiktok.com/@dreamseal4" target="_blank" rel="noopener noreferrer" aria-label="TikTok">
-                  <iconify-icon icon="simple-icons:tiktok" style="font-size:28px"></iconify-icon>
-                </a>
-              </div>
-            </div>
+            }
+            <p class="chapter-body">{{ chapter.body }}</p>
+            @if (i === 0) {
+              <app-waitlist-signup [showPerks]="false" />
+              @if (stacked()) { <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div> }
+            } @else if (i === 1) {
+              <div class="mobile-scan"><span>Guided face scan</span><p>Scanning demo coming soon</p></div>
+            } @else {
+              <img class="mobile-phone" [src]="i === 2 ? '/photo1.png' : '/photo3.png'"
+                [alt]="i === 2 ? 'DreamSeal app concept showing a sleeping position question' : 'DreamSeal app concept showing order confirmation'"
+                width="753" height="1280" loading="lazy" />
+            }
           </section>
+        }
+        <button class="scroll-cue" [class.hidden]="activeChapter() !== 0" (click)="goToChapter(1)">
+          <span aria-hidden="true"></span>Scroll to discover
+        </button>
+      </div>
+    </div>
+
+    <footer class="contact-section" id="contact-section">
+      <div class="founder-story">
+        <h2>Our story</h2>
+        <img class="founder-photo" src="/founders/dreamseal-team.png"
+          alt="Four DreamSeal team members standing together outdoors"
+          width="2720" height="2040" loading="lazy" />
+        <div class="founder-copy">
+          <p>DreamSeal began with two friends who saw how hard it can be to find a CPAP mask that fits. One of us saw it at home with his dad, and the other saw it while interning at a pulmonology clinic.</p>
+          <p>We started listening to people who use CPAP, and that research grew into <a href="https://thecpaplibrary.com">The CPAP Library</a>. Now we’re building a mask shaped around the person wearing it.</p>
         </div>
       </div>
+      <p class="social-title">Follow our journey</p>
+      <div class="social-row">
+        <a class="social-button" href="https://www.linkedin.com/company/112378959/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><img src="/icons/linkedin.svg" alt="" width="28" height="28" /></a>
+        <a class="social-button" href="https://www.instagram.com/dreamsealcpap/" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><img src="/icons/instagram.svg" alt="" width="28" height="28" /></a>
+        <a class="social-button" href="https://www.youtube.com/@DreamSeal-CPAP/shorts" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><img src="/icons/youtube.svg" alt="" width="28" height="28" /></a>
+        <a class="social-button" href="https://www.tiktok.com/@dreamseal4" target="_blank" rel="noopener noreferrer" aria-label="TikTok"><img src="/icons/tiktok.svg" alt="" width="28" height="28" /></a>
+      </div>
+    </footer>
+  </main>
 
-      <a class="cpapworld-launcher" href="https://thecpaplibrary.com" aria-label="Go to CPAP Library">
-        <span class="cpapworld-launcher-icon" aria-hidden="true">
-          <img src="/cpap-library-launcher.png" alt="" width="42" height="42" />
-        </span>
-        <span class="cpapworld-launcher-copy">
-          <strong>Go to CPAP Library</strong>
-          <small>compare masks, find the lowest price</small>
-        </span>
-        <span class="cpapworld-launcher-arrow" aria-hidden="true">→</span>
-      </a>
-  </body>
-</html>
+  <ng-template #maskViewer>
+    <model-viewer src="/mask/yusuf-2-color-points-crystal.glb"
+      alt="Recorded color face scan with the DreamSeal mask concept. Drag or use arrow keys to rotate."
+      camera-orbit="18deg 87deg 1.15m" camera-target="0.032m -0.094m -0.017m"
+      min-camera-orbit="auto auto 1.15m" max-camera-orbit="auto auto 1.15m"
+      field-of-view="34deg" camera-controls disable-zoom disable-pan disable-tap
+      [attr.auto-rotate]="!reducedMotion() && (stacked() || activeChapter() === 0) ? '' : null"
+      [attr.auto-rotate-delay]="rotationDelay()" rotation-per-second="3.75deg"
+      (pointerdown)="rotationDelay.set(3000)" (keydown)="rotationDelay.set(3000)" (load)="prepareMaskViewer($event)"
+      shadow-intensity="0" exposure="1.1" interaction-prompt="none" loading="eager"
+      reveal="auto" environment-image="/mask/crystal-studio.hdr" touch-action="pan-y">
+      <span slot="poster" role="status">Loading face scan and mask…</span>
+    </model-viewer>
+  </ng-template>
+
+  <!--
+  <a class="cpapworld-launcher" href="https://thecpaplibrary.com" aria-label="Go to CPAP Library">
+    <span class="cpapworld-launcher-icon" aria-hidden="true"><img src="/cpap-library-launcher.png" alt="" width="42" height="42" /></span>
+    <span class="cpapworld-launcher-copy"><strong>Go to CPAP Library</strong><small>compare masks, find the lowest price</small></span>
+    <span class="cpapworld-launcher-arrow" aria-hidden="true">→</span>
+  </a>
+  -->
+
+  <dialog #signup class="signup-dialog" aria-labelledby="signup-title" (click)="closeOnBackdrop($event)" (cancel)="closeSignup()">
+    <button class="dialog-close" (click)="closeSignup()" aria-label="Close signup">×</button>
+    <h2 id="signup-title">Become a founding<br />DreamSeal member.</h2>
+    <p>Help shape the future of CPAP. Join free and get access to founding member pricing.</p>
+    <app-waitlist-signup [compact]="true" />
+  </dialog>
+</div>

@@ -16,6 +16,7 @@ export class WaitlistSignup {
   @Input() compact = false;
   @Input() header = false;
   @Input() inlinePerks = false;
+  @Input() showPerks = true;
 
   protected email = '';
   protected submitting = false;

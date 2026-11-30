@@ -1,200 +1,184 @@
-import { Component, CUSTOM_ELEMENTS_SCHEMA, AfterViewInit, OnDestroy, ViewChild, ElementRef } from '@angular/core';
-import { Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getFirestore, collection, addDoc, Timestamp } from 'firebase/firestore';
-import { environment } from '../../environments/environment';
-import { randomCustomMaskImage } from '../custom-mask-image';
+import {
+  AfterViewInit, Component, CUSTOM_ELEMENTS_SCHEMA, ElementRef, NgZone,
+  OnDestroy, ViewChild, signal
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { WaitlistSignup } from '../waitlist-signup/waitlist-signup';
 
-export function createWaitlistRecord(
-  emailOrPhone: string,
-  timestamp: Timestamp,
-  userAgent: string
-) {
+export function chapterMotion(progress: number) {
+  const p = Math.max(0, Math.min(3, progress));
+  const index = Math.min(2, Math.floor(p));
+  const fraction = p - index;
+  const eased = fraction * fraction * (3 - 2 * fraction);
+  const sides = [1, -1, 1, -1];
   return {
-    emailOrPhone: emailOrPhone.trim(),
-    emailStatus: 'pending',
-    emailAttemptCount: 0,
-    timestamp,
-    userAgent
+    side: sides[index] + (sides[index + 1] - sides[index]) * eased,
+    rotation: Math.sin(fraction * Math.PI) * (sides[index + 1] > sides[index] ? 7 : -7),
+    scale: 1 - Math.sin(fraction * Math.PI) * 0.07,
+    maskOpacity: Math.max(0, 1 - p * 2),
+    phoneOpacity: Math.min(1, Math.max(0, (p - 0.2) * 2)),
+    chapter: Math.round(p),
+    copyOpacities: sides.map((_, chapter) => Math.max(0, 1 - Math.abs(p - chapter) * 1.8))
   };
 }
 
+export function snapChapter(progress: number, direction: number): number | null {
+  if (progress < 0 || progress > 3) return null;
+  return Math.max(0, Math.min(3, Math.round(progress + Math.sign(direction) * .3)));
+}
+
 @Component({
-  selector: 'app-hero',
-  imports: [FormsModule],
-  templateUrl: './hero.html',
-  styleUrl: './hero.css'
-  ,
-  schemas: [CUSTOM_ELEMENTS_SCHEMA]
+  selector: 'app-hero', imports: [WaitlistSignup, NgTemplateOutlet], templateUrl: './hero.html',
+  styleUrl: './hero.css', schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class Hero implements AfterViewInit, OnDestroy {
-  readonly customMaskImage = randomCustomMaskImage();
-  emailOrPhone: string = '';
-  showHeaderInput: boolean = false;
-  private db;
+  @ViewChild('track', { static: true }) private track!: ElementRef<HTMLElement>;
+  @ViewChild('stage', { static: true }) private stage!: ElementRef<HTMLElement>;
+  @ViewChild('signup', { static: true }) private signup!: ElementRef<HTMLDialogElement>;
+  protected readonly activeChapter = signal(0);
+  protected readonly expandedHeader = signal(false);
+  protected readonly rotationDelay = signal(0);
+  protected readonly reducedMotion = signal(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  protected readonly chapters = [
+    { label: 'Comfort', title: 'You deserve a custom-fit CPAP mask.',
+      body: 'We are creating hyper-personalized masks from a facial scan and survey questions—all from the comfort of your iPhone.' },
+    { label: 'Scan', title: 'Scan your face. In 30 seconds.',
+      body: 'A simple guided scan captures the contours of your face, so we can design around your anatomy.' },
+    { label: 'Personalize', title: 'Your face is only part of the fit.',
+      body: "Tell us how you sleep, your comfort preferences, and what hasn’t worked before. Your answers help us design around you." },
+    { label: 'Delivery', title: 'A tap away. Delivered to your door.',
+      body: 'Your scan. Your preferences. A mask made around you, with a simple path from your iPhone to your doorstep.' }
+  ].map(chapter => ({ ...chapter, words: chapter.title.split(' ') }));
+  protected readonly stacked = signal(matchMedia('(max-width: 899px), (max-height: 600px)').matches ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches);
+  private readonly titleObserver = new ResizeObserver(entries => {
+    for (const entry of entries) {
+      const title = entry.target as HTMLElement;
+      title.style.setProperty('--title-width', `${title.clientWidth}px`);
+      title.style.setProperty('--title-height', `${title.clientHeight}px`);
+      for (const word of title.querySelectorAll<HTMLElement>('.word')) {
+        word.style.setProperty('--word-x', `${word.offsetLeft}px`);
+        word.style.setProperty('--word-y', `${word.offsetTop}px`);
+      }
+    }
+  });
+  private frame = 0;
+  private snapTimer?: ReturnType<typeof setTimeout>;
+  private previousScroll = scrollY;
+  private scrollDirection = 0;
+  private lastFocus: HTMLElement | null = null;
+  private readonly mobile = matchMedia('(max-width: 899px), (max-height: 600px)');
+  private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  constructor(private router: Router) {
-    // Initialize Firebase using environment config
-    const app = getApps().length ? getApp() : initializeApp(environment.firebase);
-    this.db = getFirestore(app);
-  }
-
-  @ViewChild('waitInput') waitInput!: ElementRef<HTMLInputElement>;
-
-  private observer?: IntersectionObserver;
+  constructor(private readonly zone: NgZone) {}
 
   ngAfterViewInit(): void {
-    // Load iconify script if not already loaded
-    if (!document.querySelector('script[src*="iconify-icon"]')) {
-      const script = document.createElement('script');
-      script.src = 'https://code.iconify.design/iconify-icon/3.0.0/iconify-icon.min.js';
-      script.async = true;
-      document.head.appendChild(script);
+    document.documentElement.classList.add('dreamseal-landing');
+    this.zone.runOutsideAngular(() => {
+      this.stage.nativeElement.querySelectorAll('.chapter-title').forEach(title => this.titleObserver.observe(title));
+      window.addEventListener('scroll', this.requestFrame, { passive: true });
+      window.addEventListener('resize', this.requestFrame, { passive: true });
+      this.mobile.addEventListener('change', this.requestFrame);
+      this.reduced.addEventListener('change', this.requestFrame);
+      this.updateStage();
+    });
+  }
+
+  private readonly requestFrame = () => {
+    const delta = scrollY - this.previousScroll;
+    if (Math.abs(delta) > 1) this.scrollDirection = Math.sign(delta);
+    this.previousScroll = scrollY;
+    clearTimeout(this.snapTimer);
+    this.snapTimer = setTimeout(this.settleChapter, 90);
+    if (!this.frame) this.frame = requestAnimationFrame(() => {
+      this.frame = 0; this.updateStage();
+    });
+  };
+
+  private updateStage(): void {
+    const stacked = this.mobile.matches || this.reduced.matches;
+    if (this.reduced.matches !== this.reducedMotion()) this.zone.run(() => this.reducedMotion.set(this.reduced.matches));
+    if (stacked !== this.stacked()) this.zone.run(() => this.stacked.set(stacked));
+    this.loadMaskViewer();
+    const rect = this.track.nativeElement.getBoundingClientRect();
+    const progress = Math.max(0, Math.min(3, -rect.top / window.innerHeight));
+    const expanded = scrollY > innerHeight * 0.18;
+    if (expanded !== this.expandedHeader()) this.zone.run(() => this.expandedHeader.set(expanded));
+    const stage = this.stage.nativeElement;
+    const motion = chapterMotion(progress);
+    stage.style.setProperty('--side', String(motion.side));
+    stage.style.setProperty('--roll', `${motion.rotation}deg`);
+    stage.style.setProperty('--scale', String(motion.scale));
+    stage.style.setProperty('--mask-opacity', String(motion.maskOpacity));
+    stage.style.setProperty('--phone-opacity', String(motion.phoneOpacity));
+    for (const [index, copy] of [...stage.querySelectorAll<HTMLElement>('.chapter-copy')].entries()) {
+      const distance = progress - index;
+      copy.style.setProperty('--copy-opacity', String(motion.copyOpacities[index]));
+      copy.style.setProperty('--copy-y', `${distance * -70}px`);
     }
+    if (motion.chapter !== this.activeChapter()) this.zone.run(() => this.activeChapter.set(motion.chapter));
+  }
 
-    // Observe the waitlist input and log when it scrolls out of view
-    if (this.waitInput && 'IntersectionObserver' in window) {
-      this.observer = new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            console.log('User scrolled past the waitlist input field');
-            this.showHeaderInput = true;
-          } else {
-            console.log('User scrolled back into view of the waitlist input field');
-            this.showHeaderInput = false;
-          }
-        });
-      }, { threshold: [0] });
+  private readonly settleChapter = () => {
+    if (this.stacked() || this.signup.nativeElement.open) return;
+    const start = this.track.nativeElement.getBoundingClientRect().top + scrollY;
+    const progress = (scrollY - start) / innerHeight;
+    const chapter = snapChapter(progress, this.scrollDirection);
+    if (chapter === null) return;
+    const top = start + chapter * innerHeight;
+    if (Math.abs(top - scrollY) > 2) scrollTo({ top, behavior: 'smooth' });
+  };
 
-      this.observer.observe(this.waitInput.nativeElement);
-    } else if (this.waitInput) {
-      // Fallback: simple scroll listener
-      let wasVisible = true; // Track previous visibility state
-      const onScroll = () => {
-        const rect = this.waitInput.nativeElement.getBoundingClientRect();
-        const isVisible = rect.bottom > 0 && rect.top < window.innerHeight;
-        
-        if (wasVisible && !isVisible) {
-          console.log('User scrolled past the waitlist input field');
-          this.showHeaderInput = true;
-        } else if (!wasVisible && isVisible) {
-          console.log('User scrolled back into view of the waitlist input field');
-          this.showHeaderInput = false;
-        }
-        
-        wasVisible = isVisible;
-      };
-      window.addEventListener('scroll', onScroll, { passive: true });
-      this.observer = {
-        disconnect: () => window.removeEventListener('scroll', onScroll)
-      } as unknown as IntersectionObserver;
+  private loadMaskViewer(): void {
+    if (!customElements.get('model-viewer') && !document.querySelector('script[data-mask-viewer]')) {
+      const script = document.createElement('script');
+      script.type = 'module'; script.src = '/mask/model-viewer.min.js';
+      script.dataset['maskViewer'] = ''; document.head.appendChild(script);
+    }
+  }
+
+  protected prepareMaskViewer(event: Event): void {
+    const viewer = event.target as HTMLElement;
+    viewer.shadowRoot?.querySelector('.userInput')?.setAttribute('part', 'camera-controls');
+  }
+
+  protected goToChapter(index: number): void {
+    const element = this.mobile.matches || this.reduced.matches
+      ? document.getElementById(`chapter-${index}`) : this.track.nativeElement;
+    if (!element) return;
+    const top = this.mobile.matches || this.reduced.matches
+      ? element.getBoundingClientRect().top + scrollY - 96
+      : this.track.nativeElement.getBoundingClientRect().top + scrollY + index * innerHeight;
+    scrollTo({ top, behavior: this.reduced.matches ? 'instant' : 'smooth' });
+  }
+
+  protected openSignup(): void {
+    this.lastFocus = document.activeElement as HTMLElement;
+    this.signup.nativeElement.showModal();
+  }
+
+  protected closeSignup(): void {
+    this.signup.nativeElement.close();
+    this.lastFocus?.focus({ preventScroll: true });
+  }
+
+  protected closeOnBackdrop(event: MouseEvent): void {
+    if (event.target === this.signup.nativeElement) {
+      const rect = this.signup.nativeElement.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right ||
+          event.clientY < rect.top || event.clientY > rect.bottom) this.closeSignup();
     }
   }
 
   ngOnDestroy(): void {
-    this.observer?.disconnect();
-  }
-
-  /**
-   * Securely store document ID with cybersecurity best practices
-   * @param docId - Firestore document ID to store
-   */
-  private storeDocIdSecurely(docId: string): void {
-    try {
-      // Validate docId format (Firestore IDs are typically 20 characters alphanumeric)
-      if (!this.isValidFirestoreId(docId)) {
-        console.error('Invalid document ID format');
-        return;
-      }
-
-      // Create secure storage object with metadata
-      const secureData = {
-        id: this.encodeDocId(docId),
-        timestamp: Date.now(),
-        expiry: Date.now() + (10 * 60 * 1000), // 10 minutes expiry
-        checksum: this.generateChecksum(docId)
-      };
-
-      // Store in session storage with key obfuscation
-      sessionStorage.setItem('_sdi', JSON.stringify(secureData));
-      
-      console.log('Document ID stored securely');
-    } catch (error) {
-      console.error('Failed to store document ID securely:', error);
-    }
-  }
-
-  /**
-   * Validate Firestore document ID format
-   * @param docId - Document ID to validate
-   * @returns boolean - Whether the ID is valid
-   */
-  private isValidFirestoreId(docId: string): boolean {
-    // Firestore auto-generated IDs are 20 characters, contain letters, numbers
-    const firestoreIdPattern = /^[a-zA-Z0-9]{20}$/;
-    return firestoreIdPattern.test(docId) && docId.length === 20;
-  }
-
-  /**
-   * Simple encoding for document ID (not encryption, just obfuscation)
-   * @param docId - Document ID to encode
-   * @returns string - Encoded document ID
-   */
-  private encodeDocId(docId: string): string {
-    return btoa(docId + '_' + Date.now().toString().slice(-6));
-  }
-
-  /**
-   * Generate simple checksum for integrity verification
-   * @param data - Data to generate checksum for
-   * @returns string - Generated checksum
-   */
-  private generateChecksum(data: string): string {
-    let hash = 0;
-    for (let i = 0; i < data.length; i++) {
-      const char = data.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash).toString(36);
-  }
-
-  async joinWaitlist() {
-    const email = this.emailOrPhone.trim();
-    if (!this.isValidEmail(email)) {
-      alert('Please enter a valid email address');
-      return;
-    }
-
-    try {
-      // Save to Firebase Firestore
-      const docRef = await addDoc(
-        collection(this.db, 'waitlist'),
-        createWaitlistRecord(email, Timestamp.now(), navigator.userAgent)
-      );
-
-      console.log('Document written with ID: ', docRef.id);
-      
-      // Securely store docId in session storage with encryption and validation
-      this.storeDocIdSecurely(docRef.id);
-      
-      // Navigate to survey page without exposing docId in URL
-      this.router.navigate(['/survey']);
-    } catch (error) {
-      console.error('Error adding document: ', error);
-      alert('There was an error joining the waitlist. Please try again.');
-    }
-  }
-
-  scrollToContact() {
-    const el = document.getElementById('contact-section');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }
-
-  private isValidEmail(value: string): boolean {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    document.documentElement.classList.remove('dreamseal-landing');
+    this.titleObserver.disconnect();
+    cancelAnimationFrame(this.frame);
+    clearTimeout(this.snapTimer);
+    window.removeEventListener('scroll', this.requestFrame);
+    window.removeEventListener('resize', this.requestFrame);
+    this.mobile.removeEventListener('change', this.requestFrame);
+    this.reduced.removeEventListener('change', this.requestFrame);
+    this.signup.nativeElement.close();
   }
 }

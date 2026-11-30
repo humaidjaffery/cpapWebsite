@@ -1,11 +1,12 @@
 @if (header) {
   <a class="widget-header-cta" routerLink="/">
-    Win Lifetime Free Custom Masks!
+    Become a founding member
     <span aria-hidden="true">&rarr;</span>
   </a>
 } @else {
   <form
     class="widget-waitlist-form"
+    data-cs-mask
     [class.widget-waitlist-form-compact]="compact"
     (ngSubmit)="submit()"
   >
@@ -18,23 +19,26 @@
         placeholder="Enter your email"
         [(ngModel)]="email"
         [disabled]="submitting"
+        maxlength="254"
         required
       />
     </label>
     <button type="submit" [disabled]="submitting">
-      {{ submitting ? 'Joining…' : 'Join the waitlist' }}
+      {{ submitting ? 'Joining…' : 'Become a founding member' }}
       @if (!submitting) {<span aria-hidden="true">&rarr;</span>}
     </button>
   </form>
   @if (errorMessage) {
     <p class="widget-waitlist-error" role="alert">{{ errorMessage }}</p>
   }
-  <ul
+  @if (showPerks) {
+    <ul
     class="widget-waitlist-perks"
     [class.widget-waitlist-perks-inline]="inlinePerks"
     aria-label="Waitlist perks"
   >
-    <li><span>Discounted Early Access</span></li>
-    <li><span>Chance to <strong>win FREE masks for LIFE</strong></span></li>
-  </ul>
+    <li><span>Free founding membership</span></li>
+    <li><span>Access founding member pricing</span></li>
+    </ul>
+  }
 }

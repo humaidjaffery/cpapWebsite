@@ -72,3 +72,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+
+html.dreamseal-landing, html.dreamseal-landing body { overflow-x: clip; }
+html.dreamseal-landing { scrollbar-width: none; scrollbar-gutter: auto; }
+html.dreamseal-landing::-webkit-scrollbar { display: none; }
+html.dreamseal-landing:has(dialog[open]) { overflow-y: hidden; }
