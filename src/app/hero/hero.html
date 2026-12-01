@@ -100,10 +100,10 @@
   </main>
 
   <ng-template #maskViewer>
-    <model-viewer src="/mask/yusuf-2-color-points-crystal.glb"
+    <model-viewer src="/mask/yusuf-2-color-points-face-crop.glb"
       alt="Recorded color face scan with the DreamSeal mask concept. Drag or use arrow keys to rotate."
-      camera-orbit="18deg 87deg 1.15m" camera-target="0.032m -0.094m -0.017m"
-      min-camera-orbit="auto auto 1.15m" max-camera-orbit="auto auto 1.15m"
+      camera-orbit="18deg 80deg 0.63m" camera-target="-0.004m 0.025m -0.025m"
+      min-camera-orbit="auto auto 0.63m" max-camera-orbit="auto auto 0.63m"
       field-of-view="34deg" camera-controls disable-zoom disable-pan disable-tap
       [attr.auto-rotate]="!reducedMotion() && (stacked() || activeChapter() === 0) ? '' : null"
       [attr.auto-rotate-delay]="rotationDelay()" rotation-per-second="3.75deg"
