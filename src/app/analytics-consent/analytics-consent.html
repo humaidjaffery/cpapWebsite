@@ -1,0 +1,6 @@
+<p>Analytics are {{ accepted ? 'on' : 'off' }}.</p>
+<div class="actions">
+  <button type="button" (click)="choose('rejected')">Reject analytics</button>
+  <button type="button" (click)="choose('accepted')">Accept analytics</button>
+</div>
+@if (error) { <p role="alert">{{ error }}</p> }

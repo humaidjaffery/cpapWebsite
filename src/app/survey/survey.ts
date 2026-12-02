@@ -1,354 +1,269 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
-import { Router } from '@angular/router';
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { getFirestore, doc, updateDoc, Timestamp } from 'firebase/firestore';
-import { environment } from '../../environments/environment';
+import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
+import { FitEditor } from './fit-editor';
+import { FitPreference, isFitPreference } from './fit-preference';
+import { WaitlistHandoff } from '../handoff/handoff.service';
+import { waitlistDatabase } from '../waitlist-database';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { doc, Timestamp, updateDoc } from 'firebase/firestore';
+import { clearSurveySession, PRIVACY_POLICY_VERSION, readSurveySession, SURVEY_DRAFT_KEY } from '../survey-session';
 
-interface SurveyAnswers {
-  usedCpap?: string;
-  cpapDuration?: string;
-  masksUsed?: string;
-  satisfaction?: string;
-  improvements?: string;
-  userName?: string;
-  userAge?: string;
-  userCity?: string;
-  annualMaskCost?: string;
-  insuranceCoverage?: string;
-  maxOutOfPocket?: string;
-  hearAboutUs?: string;
-  otherSource?: string;
+export interface SurveyTextAnswers {
+  usedCpap: string; cpapDuration: string; masksUsed: string; satisfaction: string;
+  improvements: string; userName: string; userAge: string; userCity: string;
+  annualMaskCost: string; insuranceCoverage: string; maxOutOfPocket: string;
+  hearAboutUs: string; otherSource: string;
+}
+
+export type SurveyAnswers = SurveyTextAnswers & { fitPreference?: FitPreference };
+
+const LIMITS: Record<keyof SurveyTextAnswers, number> = {
+  usedCpap: 20, cpapDuration: 80, masksUsed: 500, satisfaction: 20, improvements: 1200,
+  userName: 80, userAge: 3, userCity: 120, annualMaskCost: 80, insuranceCoverage: 80,
+  maxOutOfPocket: 80, hearAboutUs: 40, otherSource: 120
+};
+
+interface Question {
+  field: keyof SurveyTextAnswers;
+  fit?: boolean;
+  title: string;
+  type: 'choice' | 'text' | 'scale' | 'textarea' | 'personal' | 'source';
+  placeholder?: string;
+}
+
+export function surveyUpdate(answers: SurveyAnswers, completedAt: Timestamp) {
+  const values: Record<string, string | Timestamp | FitPreference> = {
+    surveyCompletedAt: completedAt,
+    healthDataConsentAt: completedAt,
+    privacyPolicyVersion: PRIVACY_POLICY_VERSION
+  };
+  for (const field of Object.keys(LIMITS) as (keyof SurveyTextAnswers)[]) {
+    const value = answers[field].trim();
+    if (value && (field !== 'otherSource' || answers.hearAboutUs === 'other')) values[field] = value;
+  }
+  if (isFitPreference(answers.fitPreference)) values['fitPreference'] = answers.fitPreference;
+  return values;
 }
 
 @Component({
-  selector: 'app-survey',
-  imports: [],
-  templateUrl: './survey.html',
+  selector: 'app-survey', imports: [FormsModule, RouterLink, FitEditor], templateUrl: './survey.html',
   styleUrls: ['../thank-you/thank-you.css', './survey.css']
 })
-export class Survey implements OnInit, AfterViewInit {
-  private db;
-  private docId: string | null = null;
-  
-  constructor(private router: Router) {
-    // Initialize Firebase using environment config
-    const app = getApps().length ? getApp() : initializeApp(environment.firebase);
-    this.db = getFirestore(app);
+export class Survey implements OnDestroy {
+  @ViewChild('surveyForm') private form?: ElementRef<HTMLFormElement>;
+  @ViewChild('questionStage') private stage?: ElementRef<HTMLElement>;
+  @ViewChild('healthConsent', { static: true }) private healthConsent!: ElementRef<HTMLDialogElement>;
+  protected readonly questions: Question[] = [
+    { field: 'usedCpap', type: 'choice', title: 'Are you currently using a CPAP mask?' },
+    { field: 'cpapDuration', type: 'text', title: 'How long have you used CPAP for?', placeholder: 'e.g., 2 years, 6 months…' },
+    { field: 'masksUsed', type: 'text', title: 'What mask(s) have you used and what has been your biggest pain point with them?', placeholder: 'List previous masks and what hasn’t worked…' },
+    { field: 'satisfaction', type: 'scale', title: 'On a scale of 1–10, how satisfied are you with your current mask?' },
+    { field: 'improvements', type: 'textarea', fit: true, title: 'Where would your ideal mask sit?' },
+    { field: 'improvements', type: 'textarea', title: 'If you had full control in building your ideal CPAP mask, what would it look like?', placeholder: 'Fit, shape, material, new concepts… let your imagination run wild.' },
+    { field: 'userName', type: 'personal', title: 'A little about you.' },
+    { field: 'annualMaskCost', type: 'text', title: 'How much do you pay out of pocket for CPAP masks per year?', placeholder: 'e.g., $100, $500…' },
+    { field: 'insuranceCoverage', type: 'text', title: 'How much of that does insurance cover?', placeholder: 'e.g., $100, 80%, none…' },
+    { field: 'maxOutOfPocket', type: 'text', title: 'What is the maximum you would pay out of pocket for a custom-designed mask made for you?', placeholder: 'e.g., $100, $500, $1,000…' },
+    { field: 'hearAboutUs', type: 'source', title: 'Where did you hear about us?' }
+  ];
+  protected readonly ratings = Array.from({ length: 10 }, (_, i) => String(i + 1));
+  protected readonly sources = [
+    { value: 'instagram', label: 'Instagram' }, { value: 'reddit', label: 'Reddit' },
+    { value: 'google-search', label: 'Google Search' }, { value: 'word-of-mouth', label: 'Word of Mouth' },
+    { value: 'other', label: 'Other' }
+  ];
+  protected readonly limits = LIMITS;
+  protected answers: SurveyAnswers = {
+    usedCpap: '', cpapDuration: '', masksUsed: '', satisfaction: '', improvements: '',
+    userName: '', userAge: '', userCity: '', annualMaskCost: '', insuranceCoverage: '',
+    maxOutOfPocket: '', hearAboutUs: '', otherSource: ''
+  };
+  protected step = 0;
+  protected transitioning = false;
+  protected previousStep?: number;
+  protected submitting = false;
+  protected privacyAccepted = false;
+  protected errorMessage = '';
+  protected draftWarning = '';
+  protected readonly hasSession: boolean;
+  private readonly session = readSurveySession();
+  private readonly db = waitlistDatabase();
+  private transitionTimer?: ReturnType<typeof setTimeout>;
+  private wheelAt = -Infinity;
+  private wheelDistance = 0;
+  private wheelMoved = false;
+  private touch?: { x: number; y: number; atTop: boolean; atBottom: boolean };
+
+  constructor(private readonly router: Router, private readonly handoff: WaitlistHandoff) {
+    this.hasSession = Boolean(this.session);
+    this.restoreDraft();
   }
-  
-  ngOnInit(): void {
-    // Securely retrieve document ID from session storage
-    this.docId = this.retrieveDocIdSecurely();
-    
-    if (this.docId) {
-      console.log('Document ID retrieved securely');
-    } else {
-      console.warn('No valid document ID found in session storage');
+
+  protected changed(): void {
+    this.errorMessage = '';
+    this.saveDraft();
+  }
+
+  protected answerCpap(value: string): void {
+    this.answers.usedCpap = value;
+    this.changed();
+    if (value === 'yes') this.move(1);
+  }
+
+  protected repeatCpap(value: string): void {
+    if (value === 'yes' && this.answers.usedCpap === value) this.move(1);
+  }
+
+  protected answerRating(value: string): void {
+    if (this.transitioning) return;
+    this.answers.satisfaction = value;
+    this.changed();
+    this.move(1);
+  }
+
+  protected scrollQuestions(event: WheelEvent): void {
+    const stage = this.stage?.nativeElement;
+    if (!stage || event.ctrlKey || !event.deltaY || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const now = performance.now();
+    if (now - this.wheelAt > 180) {
+      this.wheelDistance = 0;
+      this.wheelMoved = false;
     }
-  }
-  
-  ngAfterViewInit(): void {
-    // Initialize survey functionality after view is ready
-    this.initSurveyForm();
-  }
-  
-  private initSurveyForm(): void {
-    const form = document.getElementById('surveyForm') as HTMLFormElement;
-    
-    if (!form) {
-      console.error('Survey form not found');
+    this.wheelAt = now;
+    const target = event.target as HTMLElement;
+    const direction = Math.sign(event.deltaY);
+    if (this.canScroll(target, direction)) {
+      this.wheelMoved = true;
       return;
     }
-    
-    this.setupFormSubmission(form);
-    this.setupYesNoButtons();
-    this.setupScaleOptions();
-    this.setupSourceOptions();
-  }
-  
-  private setupFormSubmission(form: HTMLFormElement): void {
-    form.addEventListener('submit', async (e: Event) => {
-      e.preventDefault();
-      
-      const formData = new FormData(form);
-      const answers: SurveyAnswers = {};
-      
-      // Collect all form data
-      for (let [key, value] of formData.entries()) {
-        answers[key as keyof SurveyAnswers] = value.toString();
+    if (this.canScroll(stage, direction)) {
+      this.wheelMoved = true;
+      if (!stage.contains(target)) {
+        if (event.cancelable) event.preventDefault();
+        stage.scrollTop += this.wheelPixels(event);
       }
-      
-      // Console log all answers
-      console.log('Survey Answers:', answers);
-      
-      // Save to Firebase if we have a document ID
-      if (this.docId) {
-        try {
-          await this.saveSurveyToFirebase(answers);
-          this.showCompletionMessage();
-        } catch (error) {
-          console.error('Error saving survey:', error);
-          alert('We could not save your survey. Please check your connection and try again.');
-        }
-      } else {
-        console.warn('No document ID available - survey data not saved to Firebase');
-        this.showCompletionMessage();
-      }
-    });
-  }
-  
-  private showCompletionMessage(): void {
-    this.router.navigate(['/thank-you']);
-  }
-  
-  private async saveSurveyToFirebase(answers: SurveyAnswers): Promise<void> {
-    if (!this.docId) {
-      throw new Error('No document ID available');
+      return;
     }
-    
-    // Create update object with survey data and completion timestamp
-    const updateData: any = {
-      surveyCompletedAt: Timestamp.now(),
-      ...answers
-    };
-    
-    // Remove any undefined values
-    Object.keys(updateData).forEach(key => {
-      if (updateData[key] === undefined || updateData[key] === '') {
-        delete updateData[key];
-      }
-    });
-    
-    // Update the existing document
-    const docRef = doc(this.db, 'waitlist', this.docId);
-    await updateDoc(docRef, updateData);
-    
-    console.log('Survey data successfully added to document:', this.docId);
+    if (event.cancelable) event.preventDefault();
+    if (this.transitioning || this.wheelMoved) return;
+    this.wheelDistance += this.wheelPixels(event);
+    if (Math.abs(this.wheelDistance) >= 32) {
+      this.wheelMoved = true;
+      this.move(Math.sign(this.wheelDistance));
+    }
   }
-  
-  /**
-   * Securely retrieve document ID from session storage with validation
-   * @returns string | null - The document ID if valid, null otherwise
-   */
-  private retrieveDocIdSecurely(): string | null {
+
+  private wheelPixels(event: WheelEvent): number {
+    return event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1);
+  }
+
+  protected startSwipe(event: TouchEvent): void {
+    this.touch = undefined;
+    const stage = this.stage?.nativeElement;
+    if (!stage || event.touches.length !== 1 ||
+        (event.target as Element).closest('button, a, input, select, textarea, label, canvas')) return;
+    const { clientX: x, clientY: y } = event.touches[0];
+    this.touch = { x, y, atTop: !this.canScroll(stage, -1), atBottom: !this.canScroll(stage, 1) };
+  }
+
+  protected finishSwipe(event: TouchEvent): void {
+    const start = this.touch;
+    this.touch = undefined;
+    if (!start || event.touches.length || !event.changedTouches.length) return;
+    const { clientX, clientY } = event.changedTouches[0];
+    const delta = start.y - clientY;
+    if (Math.abs(delta) < 48 || Math.abs(delta) < Math.abs(clientX - start.x) * 1.4) return;
+    if (delta > 0 ? start.atBottom : start.atTop) this.move(Math.sign(delta));
+  }
+
+  private canScroll(element: HTMLElement, direction: number): boolean {
+    if (element !== this.stage?.nativeElement && element.tagName !== 'TEXTAREA') return false;
+    return direction < 0 ? element.scrollTop > 1 : element.scrollTop + element.clientHeight < element.scrollHeight - 1;
+  }
+
+  protected move(direction: number): void {
+    if (this.transitioning || this.submitting) return;
+    if (direction > 0 && !this.form?.nativeElement.reportValidity()) return;
+    const next = this.step + direction;
+    if (next < 0 || next >= this.questions.length) return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    this.previousStep = this.step;
+    this.step = next;
+    const stage = this.stage?.nativeElement;
+    if (stage) stage.scrollTop = 0;
+    this.errorMessage = '';
+    this.saveDraft();
+    this.transitioning = true;
+    this.transitionTimer = setTimeout(() => {
+      this.transitioning = false;
+      this.previousStep = undefined;
+      this.form?.nativeElement.querySelector<HTMLElement>('.question-panel.active h2')?.focus({ preventScroll: true });
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
+  }
+
+  protected continue(): void {
+    if (this.submitting || this.transitioning) return;
+    if (this.step < this.questions.length - 1) { this.move(1); return; }
+    if (!this.form?.nativeElement.reportValidity()) return;
+    const dialog = this.healthConsent.nativeElement;
+    if (this.submissionDocumentId() && this.privacyAccepted && !dialog.open) dialog.showModal();
+  }
+
+  private submissionDocumentId(): string | undefined {
+    const documentId = this.session?.documentId;
+    if (!documentId || readSurveySession()?.documentId !== documentId) {
+      this.errorMessage = 'Your signup session has expired. Join the founding program again to send your answers.';
+      return;
+    }
+    return documentId;
+  }
+
+  protected async submitWithConsent(): Promise<void> {
+    const dialog = this.healthConsent.nativeElement;
+    if (!dialog.open || this.submitting) return;
+    dialog.close();
+    const documentId = this.submissionDocumentId();
+    if (!documentId) return;
+    this.submitting = true;
+    this.errorMessage = '';
     try {
-      // Retrieve data from session storage
-      const storedData = sessionStorage.getItem('_sdi');
-      
-      if (!storedData) {
-        console.warn('No survey document ID found in session storage');
-        return null;
-      }
-
-      // Parse stored data
-      const secureData = JSON.parse(storedData);
-      
-      // Validate data structure
-      if (!this.isValidStoredData(secureData)) {
-        console.error('Invalid stored data structure');
-        this.clearStoredData();
-        return null;
-      }
-
-      // Check expiry
-      if (Date.now() > secureData.expiry) {
-        console.warn('Stored document ID has expired');
-        this.clearStoredData();
-        return null;
-      }
-
-      // Decode document ID
-      const docId = this.decodeDocId(secureData.id);
-      
-      if (!docId) {
-        console.error('Failed to decode document ID');
-        this.clearStoredData();
-        return null;
-      }
-
-      // Validate checksum for integrity
-      const expectedChecksum = this.generateChecksum(docId);
-      if (secureData.checksum !== expectedChecksum) {
-        console.error('Data integrity check failed');
-        this.clearStoredData();
-        return null;
-      }
-
-      // Validate Firestore ID format
-      if (!this.isValidFirestoreId(docId)) {
-        console.error('Invalid document ID format');
-        this.clearStoredData();
-        return null;
-      }
-
-      // Clean up session storage after successful retrieval
-      this.clearStoredData();
-      
-      return docId;
-    } catch (error) {
-      console.error('Error retrieving document ID:', error);
-      this.clearStoredData();
-      return null;
+      await updateDoc(doc(this.db, 'waitlist', documentId), surveyUpdate(this.answers, Timestamp.now()));
+    } catch {
+      this.errorMessage = 'We could not save your answers. They’re still here—please check your connection and try again.';
+      this.submitting = false;
+      return;
     }
+    this.handoff.prepare(documentId);
+    try { clearSurveySession(); } catch { /* Saving succeeded even if browser storage is unavailable. */ }
+    await this.router.navigate(['/thank-you']);
   }
 
-  /**
-   * Validate stored data structure
-   * @param data - Data object to validate
-   * @returns boolean - Whether the data structure is valid
-   */
-  private isValidStoredData(data: any): boolean {
-    return data &&
-           typeof data.id === 'string' &&
-           typeof data.timestamp === 'number' &&
-           typeof data.expiry === 'number' &&
-           typeof data.checksum === 'string' &&
-           data.timestamp > 0 &&
-           data.expiry > data.timestamp;
-  }
-
-  /**
-   * Decode document ID from storage
-   * @param encodedId - Encoded document ID
-   * @returns string | null - Decoded document ID or null if invalid
-   */
-  private decodeDocId(encodedId: string): string | null {
+  private saveDraft(): void {
+    if (!this.session?.hasPriorConsent) return;
     try {
-      const decoded = atob(encodedId);
-      const docId = decoded.split('_')[0]; // Remove timestamp suffix
-      return docId || null;
-    } catch (error) {
-      console.error('Failed to decode document ID:', error);
-      return null;
+      sessionStorage.setItem(SURVEY_DRAFT_KEY, JSON.stringify({
+        documentId: this.session.documentId, step: this.step, answers: this.answers
+      }));
+    } catch {
+      this.draftWarning = 'Your browser cannot keep a draft. Please leave this tab open until you finish.';
     }
   }
 
-  /**
-   * Generate checksum for integrity verification
-   * @param data - Data to generate checksum for
-   * @returns string - Generated checksum
-   */
-  private generateChecksum(data: string): string {
-    let hash = 0;
-    for (let i = 0; i < data.length; i++) {
-      const char = data.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
-    }
-    return Math.abs(hash).toString(36);
-  }
-
-  /**
-   * Validate Firestore document ID format
-   * @param docId - Document ID to validate
-   * @returns boolean - Whether the ID is valid
-   */
-  private isValidFirestoreId(docId: string): boolean {
-    const firestoreIdPattern = /^[a-zA-Z0-9]{20}$/;
-    return firestoreIdPattern.test(docId) && docId.length === 20;
-  }
-
-  /**
-   * Securely clear stored data from session storage
-   */
-  private clearStoredData(): void {
+  private restoreDraft(): void {
+    if (!this.session?.hasPriorConsent) return;
     try {
-      sessionStorage.removeItem('_sdi');
-    } catch (error) {
-      console.error('Failed to clear stored data:', error);
+      const draft = JSON.parse(sessionStorage.getItem(SURVEY_DRAFT_KEY) || 'null');
+      if (!draft || draft.documentId !== this.session.documentId) return;
+      if (Number.isInteger(draft.step) && draft.step >= 0 && draft.step < this.questions.length) this.step = draft.step;
+      if (isFitPreference(draft.answers?.fitPreference)) this.answers.fitPreference = draft.answers.fitPreference;
+      for (const field of Object.keys(LIMITS) as (keyof SurveyTextAnswers)[]) {
+        const value = draft.answers?.[field];
+        if (typeof value === 'string' && value.length <= LIMITS[field]) this.answers[field] = value;
+      }
+    } catch {
+      this.draftWarning = 'Your saved draft could not be restored. You can continue here.';
     }
   }
-  
-  private setupYesNoButtons(): void {
-    const radioOptions = document.querySelectorAll('.radio-group .radio-option');
-    
-    radioOptions.forEach(option => {
-      option.addEventListener('click', () => {
-        const element = option as HTMLElement;
-        const group = element.closest('.radio-group');
-        const hiddenInput = group?.parentElement?.querySelector('input[type="hidden"]') as HTMLInputElement;
-        
-        if (!group || !hiddenInput) return;
-        
-        // Remove active class from all options in this group
-        group.querySelectorAll('.radio-option').forEach(opt => {
-          opt.classList.remove('active');
-        });
-        
-        // Add active class to clicked option - this will persist
-        element.classList.add('active');
-        
-        // Set the hidden input value
-        const value = element.getAttribute('data-value');
-        if (value) {
-          hiddenInput.value = value;
-        }
-      });
-    });
-  }
-  
-  private setupScaleOptions(): void {
-    const scaleOptions = document.querySelectorAll('.scale-option');
-    
-    scaleOptions.forEach(option => {
-      option.addEventListener('click', () => {
-        const element = option as HTMLElement;
-        const hiddenInput = element.querySelector('input[type="radio"]') as HTMLInputElement;
-        
-        if (!hiddenInput) return;
-        
-        // Remove active class from all scale options
-        document.querySelectorAll('.scale-option').forEach(opt => {
-          opt.classList.remove('active');
-        });
-        
-        // Add active class to clicked option - this will persist
-        element.classList.add('active');
-        
-        // Check the radio button
-        hiddenInput.checked = true;
-      });
-    });
-  }
-  
-  private setupSourceOptions(): void {
-    const sourceOptions = document.querySelectorAll('.source-group .source-option');
-    const otherInputContainer = document.getElementById('otherInputContainer');
-    
-    sourceOptions.forEach(option => {
-      option.addEventListener('click', () => {
-        const element = option as HTMLElement;
-        const group = element.closest('.source-group');
-        const hiddenInput = group?.parentElement?.querySelector('input[type="hidden"]') as HTMLInputElement;
-        
-        if (!group || !hiddenInput) return;
-        
-        // Remove active class from all options in this group
-        group.querySelectorAll('.source-option').forEach(opt => {
-          opt.classList.remove('active');
-        });
-        
-        // Add active class to clicked option
-        element.classList.add('active');
-        
-        // Set the hidden input value
-        const value = element.getAttribute('data-value');
-        if (value) {
-          hiddenInput.value = value;
-        }
-        
-        // Show/hide other input field
-        if (value === 'other' && otherInputContainer) {
-          otherInputContainer.style.display = 'block';
-        } else if (otherInputContainer) {
-          otherInputContainer.style.display = 'none';
-          // Clear the other input field when hiding
-          const otherInput = document.getElementById('otherSource') as HTMLInputElement;
-          if (otherInput) {
-            otherInput.value = '';
-          }
-        }
-      });
-    });
-  }
+
+  ngOnDestroy(): void { clearTimeout(this.transitionTimer); }
 }

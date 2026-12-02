@@ -54,6 +54,16 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "emulator": {
+              "optimization": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.emulator.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"
@@ -66,6 +76,10 @@
             },
             "development": {
               "buildTarget": "cpapWebsite:build:development"
+            },
+            "emulator": {
+              "buildTarget": "cpapWebsite:build:emulator",
+              "proxyConfig": "proxy.emulator.json"
             }
           },
           "defaultConfiguration": "development"

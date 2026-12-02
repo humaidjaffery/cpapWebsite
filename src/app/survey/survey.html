@@ -1,266 +1,94 @@
-<div
-  class="export-wrapper"
-  style="
-    width: 1440px;
-    min-height: 812px;
-    position: relative;
-    font-family: var(--font-family-body);
-    background-color: var(--background);
-  "
->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@100;200;300;400;500;600;700;800;900&family=Geist:wght@100;200;300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@100;200;300;400;500;600;700&family=IBM+Plex+Sans:wght@100;200;300;400;500;600;700&family=Inter:wght@100;200;300;400;500;600;700;800;900&family=Nunito:wght@200;300;400;500;600;700;800;900&family=PT+Serif:wght@400;700&family=Roboto+Slab:wght@100;200;300;400;500;600;700;800;900&family=Roboto:wght@100;300;400;500;700;900&family=Shantell+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap"
-    rel="stylesheet"
-  />
-  <html>
-    <head>
-      <!-- Google tag (gtag.js) -->
-      <script async src="https://www.googletagmanager.com/gtag/js?id=G-F62PTFES61"></script>
-      <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-
-        gtag('config', 'G-F62PTFES61');
-      </script>
-      <meta charset="UTF-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>DreamSeal - Survey</title>
-      <script src="https://code.iconify.design/iconify-icon/1.0.7/iconify-icon.min.js"></script>
-      <link rel="stylesheet" href="survey.css" />
-      <script src="https://t.contentsquare.net/uxa/4469fe2aba4db.js"></script>
-    </head>
-    <body>
-      <div class="bg-decoration">
-        <div class="bg-circle bg-circle-1"></div>
-        <div class="bg-circle bg-circle-2"></div>
-        <div class="bg-line bg-line-1"></div>
-        <div class="bg-line bg-line-2"></div>
+<div class="survey-page" (wheel)="scrollQuestions($event)" (touchstart)="startSwipe($event)" (touchend)="finishSwipe($event)">
+  <header class="survey-header">
+    <a class="survey-brand" routerLink="/"><img src="/dreamseal_logo.png" alt="" width="40" height="40" /><span>DreamSeal</span></a>
+    <span class="founder-label">Founding member questions</span>
+  </header>
+  <main class="survey-main">
+    <div class="survey-intro"><h1>Let’s find your fit.</h1></div>
+    <form #surveyForm class="question-form" (ngSubmit)="continue()" novalidate>
+      <div class="progress-track" role="progressbar" aria-label="Survey progress" [attr.aria-valuenow]="step + 1" aria-valuemin="1" [attr.aria-valuemax]="questions.length"><span [style.transform]="'scaleX(' + ((step + 1) / questions.length) + ')' "></span></div>
+      <div class="question-stage" #questionStage [class.reverse]="previousStep !== undefined && previousStep > step">
+        @for (question of questions; track $index; let i = $index) {
+          <fieldset [disabled]="step !== i || submitting" class="question-panel" [class.active]="step === i" [class.leaving]="previousStep === i" [attr.inert]="step !== i ? '' : null" [attr.aria-hidden]="step !== i ? 'true' : null">
+            <h2 [id]="'question-' + i" tabindex="-1">{{ question.title }}</h2>
+            @if (question.fit) {
+              @if (step === i || previousStep === i) {
+                <app-fit-editor [value]="answers.fitPreference" (valueChange)="answers.fitPreference = $event; changed()" />
+              }
+            } @else {
+            @switch (question.type) {
+              @case ('choice') {
+                <div class="radio-group" role="radiogroup" [attr.aria-labelledby]="'question-' + i">
+                  @for (choice of ['yes', 'no']; track choice) {
+                    <label class="radio-option" [class.active]="answers.usedCpap === choice"><input type="radio" name="usedCpap" [value]="choice" [(ngModel)]="answers.usedCpap" (ngModelChange)="answerCpap($event)" (click)="repeatCpap(choice)" />{{ choice === 'yes' ? 'Yes' : 'No' }}</label>
+                  }
+                </div>
+              }
+              @case ('scale') {
+                <div class="scale-group" role="radiogroup" [attr.aria-labelledby]="'question-' + i">
+                  @for (rating of ratings; track rating) {
+                    <label class="scale-option" [class.active]="answers.satisfaction === rating"><input type="radio" name="satisfaction" [value]="rating" [ngModel]="answers.satisfaction" (ngModelChange)="answerRating($event)" (click)="answerRating(rating)" />{{ rating }}</label>
+                  }
+                </div>
+                <div class="scale-labels"><span>Not satisfied</span><span>Very satisfied</span></div>
+              }
+              @case ('personal') {
+                <p class="question-help">Name, age and city are all optional. Share as much or as little as you like.</p>
+                <div class="personal-fields">
+                  <label class="personal-name">Name <span>(optional)</span><input class="input-field" name="userName" autocomplete="given-name" [(ngModel)]="answers.userName" (ngModelChange)="changed()" maxlength="80" placeholder="Your name" /></label>
+                  <label>Age <span>(optional)</span><input class="input-field" name="userAge" type="text" inputmode="numeric" maxlength="3" pattern="([1-9]|[1-9][0-9]|1[01][0-9]|120)" title="Enter an age from 1 to 120" [(ngModel)]="answers.userAge" (ngModelChange)="changed()" placeholder="Your age" /></label>
+                  <label>City <span>(optional)</span><input class="input-field" name="userCity" autocomplete="address-level2" [(ngModel)]="answers.userCity" (ngModelChange)="changed()" maxlength="120" placeholder="Your city" /></label>
+                </div>
+              }
+              @case ('source') {
+                <div class="source-group" role="radiogroup" [attr.aria-labelledby]="'question-' + i">
+                  @for (source of sources; track source.value) {
+                    <label class="source-option" [class.active]="answers.hearAboutUs === source.value"><input type="radio" name="hearAboutUs" [value]="source.value" [(ngModel)]="answers.hearAboutUs" (ngModelChange)="changed()" />{{ source.label }}</label>
+                  }
+                </div>
+                @if (answers.hearAboutUs === 'other') {
+                  <label class="other-source">Please specify<input class="input-field" name="otherSource" maxlength="120" [(ngModel)]="answers.otherSource" (ngModelChange)="changed()" placeholder="Where did you find us?" /></label>
+                }
+              }
+              @case ('textarea') {
+                <p class="question-help">This can be anything from fit, shape and material to a completely new concept.</p>
+                <textarea class="input-field answer-textarea" [name]="question.field" [attr.name]="question.field" [attr.aria-labelledby]="'question-' + i" [(ngModel)]="answers[question.field]" (ngModelChange)="changed()" [maxlength]="limits[question.field]" [placeholder]="question.placeholder || ''"></textarea>
+              }
+              @default {
+                @if (question.field === 'annualMaskCost') {<p class="question-help">Masks only, not the machine.</p>}
+                <input class="input-field text-answer" [name]="question.field" [attr.name]="question.field" [attr.aria-labelledby]="'question-' + i" [(ngModel)]="answers[question.field]" (ngModelChange)="changed()" [maxlength]="limits[question.field]" [placeholder]="question.placeholder || ''" />
+              }
+            }
+            }
+            @if (hasSession && step === i && i === questions.length - 1) {
+              <div class="survey-consent">
+                <label class="privacy-consent">
+                  <input type="checkbox" name="privacyAccepted" [(ngModel)]="privacyAccepted" [disabled]="step !== i || submitting" required />
+                  <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                </label>
+              </div>
+            }
+          </fieldset>
+        }
       </div>
-
-      <div class="page-wrapper">
-        <div class="thank-you-header">
-          <h1 class="title">Thank You for joining the waitlist!</h1>
-        </div>
-
-        <p class="intro-text">
-          Please answer the following questions so we can understand you and best help you!
-        </p>
-
-        <form class="survey-container" id="surveyForm">
-          <div class="question-block">
-            <div class="question-label">
-              Are you currently using a CPAP mask?
-            </div>
-            <div class="radio-group">
-              <div class="radio-option" data-value="yes">
-                Yes
-              </div>
-              <div class="radio-option" data-value="no">
-                No
-              </div>
-            </div>
-            <input type="hidden" name="usedCpap" id="usedCpap">
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="cpapDuration">How long have you used CPAP for?</label>
-            <input 
-              type="text" 
-              id="cpapDuration"
-              name="cpapDuration"
-              class="input-field" 
-              placeholder="e.g., 2 years, 6 months..."
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="masksUsed">What mask(s) have you used and what has been your biggest painpoint with them?</label>
-            <input 
-              type="text" 
-              id="masksUsed"
-              name="masksUsed"
-              class="input-field" 
-              placeholder="List previous masks..."
-            />
-          </div>
-
-          <div class="question-block">
-            <div class="question-label">
-              On a scale 1-10, how satisfied are you with your current mask?
-            </div>
-            <div class="scale-group">
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="1" style="display: none;">
-                1
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="2" style="display: none;">
-                2
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="3" style="display: none;">
-                3
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="4" style="display: none;">
-                4
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="5" style="display: none;">
-                5
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="6" style="display: none;">
-                6
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="7" style="display: none;">
-                7
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="8" style="display: none;">
-                8
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="9" style="display: none;">
-                9
-              </label>
-              <label class="scale-option">
-                <input type="radio" name="satisfaction" value="10" style="display: none;">
-                10
-              </label>
-            </div>
-            <div class="scale-labels">
-              <span>Not Satisfied</span>
-              <span>Very Satisfied</span>
-            </div>
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="improvements">
-              <b>If you had full control in building your ideal CPAP mask, what would it look like? </b> (this can be anything from fit, shape, material, new concepts, etc., let your imagination run wild)
-            </label>
-            <textarea
-              id="improvements"
-              name="improvements"
-              class="input-field"
-              style="height: 120px; resize: vertical; font-family: inherit;"
-              placeholder="Type your answer here..."
-            ></textarea>
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="userName">Name (optional)</label>
-            <input 
-              type="text" 
-              id="userName"
-              name="userName"
-              class="input-field" 
-              placeholder="Enter your name..."
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="userAge">Age (optional)</label>
-            <input 
-              type="number" 
-              id="userAge"
-              name="userAge"
-              class="input-field" 
-              placeholder="Enter your age..."
-              min="1"
-              max="120"
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="userCity">City (optional)</label>
-            <input 
-              type="text" 
-              id="userCity"
-              name="userCity"
-              class="input-field" 
-              placeholder="Enter your city..."
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="annualMaskCost">How much do you pay out-of-pocket for CPAP masks per year? (masks only, not the machine)</label>
-            <input 
-              type="text" 
-              id="annualMaskCost"
-              name="annualMaskCost"
-              class="input-field" 
-              placeholder="e.g., $100, $500, etc..."
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="insuranceCoverage">How much of that does insurance cover?</label>
-            <input 
-              type="text" 
-              id="insuranceCoverage"
-              name="insuranceCoverage"
-              class="input-field" 
-              placeholder="e.g., $100, 80%, none, etc..."
-            />
-          </div>
-
-          <div class="question-block">
-            <label class="question-label" for="maxOutOfPocket">What is the maximum you would be willing to pay out of pocket if you had a custom designed mask made for you?</label>
-            <input 
-              type="text" 
-              id="maxOutOfPocket"
-              name="maxOutOfPocket"
-              class="input-field" 
-              placeholder="e.g., $100, $500, $1000, etc..."
-            />
-          </div>
-
-          <div class="question-block">
-            <div class="question-label">
-              Where did you hear about us?
-            </div>
-            <div class="source-group">
-              <div class="source-option" data-value="instagram">
-                Instagram
-              </div>
-              <div class="source-option" data-value="tiktok">
-                TikTok
-              </div>
-              <div class="source-option" data-value="reddit">
-                Reddit
-              </div>
-              <div class="source-option" data-value="google-search">
-                Google Search
-              </div>
-              <div class="source-option" data-value="word-of-mouth">
-                Word of Mouth
-              </div>
-              <div class="source-option" data-value="other">
-                Other
-              </div>
-            </div>
-            <input type="hidden" name="hearAboutUs" id="hearAboutUs">
-            <div class="other-input-container" id="otherInputContainer" style="display: none; margin-top: 12px;">
-              <input 
-                type="text" 
-                id="otherSource"
-                name="otherSource"
-                class="input-field" 
-                placeholder="Please specify..."
-              />
-            </div>
-          </div>
-
-          <button type="submit" class="btn-submit">
-            Submit Answers
-          </button>
-        </form>
+      @if (errorMessage) {<p class="survey-error" role="alert">{{ errorMessage }}</p>}
+      @if (draftWarning) {<p class="survey-error" role="status">{{ draftWarning }}</p>}
+      <div class="survey-navigation">
+        <button type="button" class="back-button" (click)="move(-1)" [disabled]="step === 0 || transitioning || submitting">Back</button>
+        <button class="btn-submit" [class.final-submit]="step === questions.length - 1" type="submit" [disabled]="transitioning || submitting">{{ submitting ? 'Saving your answers…' : step === questions.length - 1 ? 'Submit answers' : 'Continue' }}</button>
       </div>
-    </body>
-  </html>
+      @if (step === questions.length - 1) {
+        <p class="survey-footer">Thank you for helping us build the future of CPAP.</p>
+      }
+    </form>
+  </main>
 </div>
+
+<dialog #healthConsent class="health-consent-dialog" aria-labelledby="health-consent-title" aria-describedby="health-consent-description">
+  <h2 id="health-consent-title">Share your survey answers?</h2>
+  <p id="health-consent-description">DreamSeal collects the CPAP and mask experience, fit preferences, and cost or insurance details you choose to share for product development. Google Firebase stores your answers. OpenAI uses selected answers and your name if provided to draft a personalized follow-up, and Maileroo delivers it. To withdraw consent, email <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a>.</p>
+  <div class="survey-navigation">
+    <button type="button" class="back-button" autofocus (click)="healthConsent.close()">Cancel</button>
+    <button type="button" class="btn-submit final-submit" (click)="submitWithConsent()">Consent and submit</button>
+  </div>
+</dialog>

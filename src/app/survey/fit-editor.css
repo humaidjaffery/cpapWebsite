@@ -1,0 +1,18 @@
+:host { display: block; text-align: center; }
+.fit-help, .fit-keyboard, .fit-hint { color: var(--waitlist-muted); font-size: 13px; line-height: 1.5; }
+.fit-help { margin-bottom: 8px; }
+.fit-stage { position: relative; width: min(100%, 420px); margin-inline: auto; }
+canvas { display: block; width: 100%; height: clamp(205px,38dvh,325px); border-radius: var(--radius-md); touch-action: none; cursor: crosshair; }
+.fit-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--waitlist-text); padding: 16px; }
+.fit-keyboard { margin: 6px 0; }
+.fit-stage:not(:has(canvas:focus-visible)) ~ .fit-keyboard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+button { font: inherit; font-size: 14px; color: var(--waitlist-muted); background: transparent; border: 0; min-height: 44px; padding: 6px 10px; cursor: pointer; }
+button:hover { color: var(--waitlist-accent); }
+button:focus-visible, canvas:focus-visible { outline: 2px solid var(--waitlist-accent); outline-offset: 3px; }
+@media (max-width: 540px) { canvas { height: clamp(160px,31dvh,235px); } }

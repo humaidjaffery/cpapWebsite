@@ -1,0 +1,18 @@
+<p class="fit-help" id="fit-help">Drag a point or tap the face to move the closest point. Both sides adjust together.</p>
+<div class="fit-stage">
+  <canvas #canvas [attr.tabindex]="loading || unavailable ? -1 : 0" aria-label="3D face and mask outline"
+    aria-describedby="fit-help fit-keyboard"
+    (pointerdown)="start($event)" (pointermove)="drag($event)" (pointerup)="stop($event)"
+    (pointercancel)="stop($event)" (lostpointercapture)="stop($event)" (keydown)="keyboard($event)"></canvas>
+  @if (loading || unavailable) {
+    <p class="fit-status" role="status">{{ loading ? 'Loading face template…' : 'The 3D viewer is unavailable. You can skip this question.' }}</p>
+  }
+</div>
+@if (!loading && !unavailable) {
+  <button type="button" (click)="reset()">Reset shape</button>
+  <p class="fit-keyboard" id="fit-keyboard">
+    Use Page Up and Page Down to select a point and the arrow keys to move it.
+    <span aria-live="polite">Selected: {{ points[selected].label }}.</span>
+  </p>
+  @if (hint) { <p class="fit-hint" role="status">{{ hint }}</p> }
+}

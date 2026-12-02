@@ -1,0 +1,102 @@
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4 */
+:host {
+  display: block;
+  min-height: 0;
+  --foreground: var(--waitlist-text);
+  --muted-foreground: var(--waitlist-muted);
+  --card: var(--waitlist-surface);
+  --primary: var(--waitlist-accent);
+  --primary-foreground: var(--waitlist-on-accent);
+  --secondary: var(--waitlist-gold);
+}
+.survey-page { height: 100%; display: flex; flex-direction: column; color: var(--waitlist-text); }
+.survey-header { padding: 16px 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.survey-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-size: 26px; font-weight: 600; letter-spacing: -.02em; color: var(--primary); }
+.survey-brand span { background: linear-gradient(120deg,var(--primary),var(--secondary)); background-clip: text; -webkit-background-clip: text; color: transparent; }
+.founder-label { color: var(--waitlist-muted); font-size: 14px; }
+.survey-main { flex: 1; min-height: 0; width: min(100%,760px); display: flex; flex-direction: column; margin-inline: auto; padding: clamp(12px,5dvh,56px) 40px 10px; }
+.survey-intro { margin-bottom: 14px; }
+.survey-intro h1 { font-size: 16px; font-weight: 500; color: var(--primary); }
+.question-form { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.progress-track { flex: 0 0 3px; margin-bottom: clamp(12px,4dvh,32px); background: var(--waitlist-surface); overflow: clip; border-radius: 4px; }
+.progress-track span { display: block; width: 100%; height: 100%; background: linear-gradient(135deg,var(--primary),var(--secondary)); transform-origin: left; transition: transform .4s cubic-bezier(.22,1,.36,1); }
+.question-stage { --question-offset: 36px; min-height: 0; flex: 1; position: relative; overflow: hidden auto; overscroll-behavior: contain; padding: 4px 6px 8px; margin-inline: -6px; }
+.question-stage.reverse { --question-offset: -36px; }
+.question-panel { display: none; border: 0; min-width: 0; }
+.question-panel.active { display: block; position: relative; z-index: 1; animation: question-enter .35s cubic-bezier(.22,1,.36,1) both; }
+.question-panel.leaving { display: block; position: absolute; inset: 4px 6px auto; max-height: calc(100% - 12px); overflow: clip; pointer-events: none; animation: question-exit .35s ease both; }
+@keyframes question-enter { from { opacity: 0; transform: translateY(var(--question-offset)); } }
+@keyframes question-exit { to { opacity: 0; transform: translateY(calc(-1 * var(--question-offset))); } }
+.question-panel h2 { font-size: clamp(25px,3.5vw,32px); line-height: 1.25; letter-spacing: -.025em; font-weight: 600; margin-bottom: clamp(14px,3dvh,28px); overflow-wrap: anywhere; }
+.question-panel h2:focus { outline: none; }
+.question-panel .input-field { font: inherit; font-size: 16px; min-height: 52px; background: var(--waitlist-surface); border-color: var(--waitlist-border); }
+.question-panel .input-field:focus { border-color: var(--primary); }
+.question-panel .radio-group { margin-top: 12px; }
+.question-panel .radio-option { min-height: 58px; font: inherit; font-weight: 500; }
+.radio-option, .scale-option, .source-option { position: relative; border-color: var(--waitlist-border); }
+.radio-option:hover, .scale-option:hover, .source-option:hover {
+  background: color-mix(in srgb, var(--primary) 12%, var(--waitlist-surface));
+}
+.radio-option input, .scale-option input, .source-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.radio-option:has(input:focus-visible), .scale-option:has(input:focus-visible), .source-option:has(input:focus-visible) { outline: 3px solid var(--primary); outline-offset: 5px; }
+.question-panel .scale-group { gap: 8px; justify-content: space-between; }
+.question-panel .scale-option { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.question-help { font-size: 15px; color: var(--waitlist-muted); line-height: 1.6; margin: -12px 0 24px; }
+.answer-textarea { min-height: 180px !important; resize: vertical; }
+.personal-fields { display: grid; grid-template-columns: minmax(0,.7fr) minmax(0,1.3fr); gap: 20px; }
+.personal-fields label, .other-source { display: grid; gap: 8px; color: var(--waitlist-text); font-size: 14px; font-weight: 500; }
+.personal-fields label span { display: contents; color: var(--waitlist-muted); }
+.personal-name { grid-column: 1 / -1; }
+.question-panel .source-group { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0; max-width: none; gap: 12px; }
+.question-panel .source-option { width: 100%; min-height: 50px; font-size: 14px; }
+.other-source { margin-top: 20px; }
+.survey-consent { margin-top: 18px; }
+.privacy-consent { display: flex; align-items: flex-start; gap: 10px; padding-block: 6px; font-size: 14px; line-height: 1.6; color: var(--waitlist-text); }
+.privacy-consent input { flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--primary); }
+.privacy-consent a { color: var(--primary); text-decoration: underline; }
+.survey-navigation { display: flex; gap: 16px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.back-button { min-width: 80px; min-height: 52px; padding: 12px; border: 0; background: transparent; font: inherit; font-size: 14px; color: var(--primary); cursor: pointer; }
+.back-button:disabled { opacity: .35; cursor: default; }
+.survey-navigation .btn-submit { margin: 0; width: auto; min-width: 180px; min-height: 54px; font: inherit; font-size: 16px; font-weight: 600; }
+.survey-navigation .btn-submit {
+  background: var(--waitlist-primary);
+  color: var(--waitlist-text);
+  border: 1px solid var(--waitlist-border);
+}
+.survey-navigation .btn-submit:not(.final-submit):hover:not(:disabled) { border-color: var(--primary); }
+.survey-navigation .final-submit {
+  border-color: var(--waitlist-gold);
+  background: linear-gradient(115deg, var(--warning), var(--secondary), var(--gold), var(--warning)) left center / 230% 100%;
+  color: var(--waitlist-on-accent);
+  transition: background-position .45s ease, box-shadow .25s ease;
+  white-space: nowrap;
+}
+.survey-navigation .final-submit:not(:disabled):hover, .survey-navigation .final-submit:focus-visible { background-position: right center; }
+.health-consent-dialog { margin: auto; padding: 24px; width: min(480px, calc(100% - 32px)); border: 1px solid var(--waitlist-border); border-radius: var(--radius-lg); background: var(--waitlist-surface); color: var(--waitlist-text); }
+.health-consent-dialog::backdrop { background: color-mix(in srgb, var(--waitlist-background) 75%, transparent); }
+.health-consent-dialog p { margin-top: 8px; font-size: 14px; }
+.health-consent-dialog a { color: var(--primary); overflow-wrap: anywhere; }
+.health-consent-dialog .survey-navigation { flex-wrap: wrap; justify-content: end; gap: 8px; }
+.btn-submit:disabled { opacity: .65; cursor: wait; }
+.survey-footer { text-align: right; margin-top: 4px; color: var(--waitlist-muted); font-size: 13px; }
+.survey-error { font-size: 14px; line-height: 1.6; color: var(--waitlist-error); margin: 0 0 8px; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+@media (max-width: 768px) {
+  .survey-header { padding: 12px 18px; }
+  .survey-brand { font-size: 22px; }
+  .founder-label { max-width: 120px; text-align: right; font-size: 12px; }
+  .survey-main { padding: 12px 18px 8px; }
+  .question-panel .radio-option { max-width: none; }
+  .question-panel .scale-group { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); max-width: 100%; gap: 8px; }
+  .question-panel .scale-option { margin: auto; }
+  .survey-navigation .btn-submit { min-width: 0; padding-inline: 18px; }
+  .survey-footer { font-size: 12px; }
+}
+@media (max-width: 540px) {
+  .survey-main:has(.question-panel.active app-fit-editor) .survey-intro { margin-bottom: 8px; }
+  .survey-main:has(.question-panel.active app-fit-editor) .progress-track { margin-bottom: 12px; }
+  .question-panel:has(app-fit-editor) h2 { font-size: 23px; margin-bottom: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

@@ -23,6 +23,46 @@ service cloud.firestore {
         && isOptionalText('userName', 80);
     }
 
+    function validFitPoint(point, minX, maxX, minY, maxY) {
+      return point is map && point.keys().hasAll(['x', 'y']) && point.keys().hasOnly(['x', 'y'])
+        && point.x is int && point.y is int && point.x >= minX && point.x <= maxX
+        && point.y >= minY && point.y <= maxY;
+    }
+
+    function validMeshPoint(point, minX, maxX, minY, maxY) {
+      return point is map && point.keys().hasAll(['x', 'y']) && point.keys().hasOnly(['x', 'y'])
+        && (point.x is int || point.x is float) && (point.y is int || point.y is float)
+        && point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY;
+    }
+
+    function validMeshFit(fit) {
+      return fit.keys().hasOnly(['version', 'center', 'half'])
+        && validMeshPoint(fit.center, -18, 18, 15, 58)
+        && fit.half is list && fit.half.size() == 7
+        && validMeshPoint(fit.half[0], 0, 0, -83, 62)
+        && validMeshPoint(fit.half[1], 1, 65, -83, 62)
+        && validMeshPoint(fit.half[2], 1, 65, -83, 62)
+        && validMeshPoint(fit.half[3], 1, 65, -83, 62)
+        && validMeshPoint(fit.half[4], 1, 65, -83, 62)
+        && validMeshPoint(fit.half[5], 1, 65, -83, 62)
+        && validMeshPoint(fit.half[6], 0, 0, -83, 62);
+    }
+
+    function validSketchFit(fit) {
+      return fit.keys().hasOnly(['version', 'center', 'nose', 'cheeks', 'chin'])
+        && validFitPoint(fit.center, 0, 0, 0, 0)
+        && validFitPoint(fit.nose, 20, 50, -70, -35)
+        && validFitPoint(fit.cheeks, 50, 90, -15, 25)
+        && validFitPoint(fit.chin, 30, 70, 35, 75);
+    }
+
+    function validFit() {
+      let fit = request.resource.data.get('fitPreference', {});
+      return !('fitPreference' in request.resource.data) || (fit is map && (
+        (fit.version == 1 && validSketchFit(fit)) ||
+        (fit.version == 2 && validMeshFit(fit))));
+    }
+
     match /waitlist/{docId} {
       allow read, delete: if false;
 
@@ -63,12 +103,18 @@ service cloud.firestore {
           'otherSource',
           'satisfaction',
           'surveyCompletedAt',
+          'healthDataConsentAt',
+          'privacyPolicyVersion',
+          'fitPreference',
           'usedCpap',
           'userAge',
           'userCity',
           'userName'
         ])
         && request.resource.data.surveyCompletedAt is timestamp
+        && request.resource.data.healthDataConsentAt is timestamp
+        && request.resource.data.privacyPolicyVersion == '2026-11-20'
+        && validFit()
         && hasValidSurveyValues();
     }
   }

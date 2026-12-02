@@ -1,6 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
-:host { display: block; --foreground: #1a1a1a; --radius-card: 20px; --radius-button: 16px; }
+:host { display: block; --foreground: #1a1a1a; }
 .landing-page { color: var(--dark-gray); background: var(--white); isolation: isolate; }
 .header { --header-inset: 40px; position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: center; justify-content: flex-end; gap: 24px; min-height: 80px; padding: 16px var(--header-inset); background: rgba(255,255,255,0); backdrop-filter: blur(0); transition: background-color .6s ease, backdrop-filter .6s ease; }
 .header.expanded { background: rgba(255,255,255,.75); backdrop-filter: blur(10px); }

@@ -1,10 +1,10 @@
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { getApp, getApps, initializeApp } from 'firebase/app';
-import { addDoc, collection, getFirestore, Timestamp } from 'firebase/firestore';
+import { addDoc, collection, Timestamp } from 'firebase/firestore';
 
-import { environment } from '../../environments/environment';
+import { waitlistDatabase } from '../waitlist-database';
+import { createWaitlistRecord, storeSurveySession } from '../survey-session';
 
 @Component({
   selector: 'app-waitlist-signup',
@@ -21,55 +21,31 @@ export class WaitlistSignup {
   protected email = '';
   protected submitting = false;
   protected errorMessage = '';
-  private readonly db = getFirestore(
-    getApps().length ? getApp() : initializeApp(environment.firebase)
-  );
+  private readonly db = waitlistDatabase();
 
   constructor(private readonly router: Router) {}
 
   protected async submit(): Promise<void> {
     const email = this.email.trim();
-    if (!email || this.submitting) return;
+    if (this.submitting) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      this.errorMessage = 'Please enter a valid email address.';
+      return;
+    }
 
     this.submitting = true;
     this.errorMessage = '';
 
     try {
-      const document = await addDoc(collection(this.db, 'waitlist'), {
-        emailOrPhone: email,
-        emailStatus: 'pending',
-        emailAttemptCount: 0,
-        timestamp: Timestamp.now(),
-        userAgent: navigator.userAgent
-      });
-      this.storeSurveyDocument(document.id);
+      const document = await addDoc(collection(this.db, 'waitlist'),
+        createWaitlistRecord(email, Timestamp.now(), navigator.userAgent));
+      storeSurveySession(document.id);
       await this.router.navigate(['/survey']);
     } catch (error) {
       console.error('Error joining the waitlist:', error);
-      this.errorMessage = 'We could not add you right now. Please try again.';
+      this.errorMessage = 'We could not finish your signup. Please try again.';
       this.submitting = false;
     }
   }
 
-  private storeSurveyDocument(documentId: string): void {
-    const timestamp = Date.now();
-    sessionStorage.setItem(
-      '_sdi',
-      JSON.stringify({
-        id: btoa(`${documentId}_${timestamp.toString().slice(-6)}`),
-        timestamp,
-        expiry: timestamp + 10 * 60 * 1000,
-        checksum: this.checksum(documentId)
-      })
-    );
-  }
-
-  private checksum(value: string): string {
-    let hash = 0;
-    for (const character of value) {
-      hash = (hash << 5) - hash + character.charCodeAt(0);
-      hash |= 0;
-    }
-    return Math.abs(hash).toString(36);
-  }
 }

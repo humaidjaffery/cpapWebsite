@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { App } from './app';
 import { routes, standaloneLibraryUrl } from './app.routes';
 
@@ -6,6 +8,7 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideRouter(routes)]
     }).compileComponents();
   });
 
@@ -20,6 +23,12 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
+  });
+
+  it('opens the waitlist directly without a signup session', async () => {
+    const harness = await RouterTestingHarness.create('/waitlist');
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Become a founding member');
+    expect(harness.routeNativeElement?.querySelector('input[type=email]')).toBeTruthy();
   });
 
   it('maps legacy library URLs to the standalone site', () => {

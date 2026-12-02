@@ -1,13 +1,14 @@
 import { Component, HostListener, OnDestroy, OnInit, signal } from '@angular/core';
 
 import { WaitlistSignup } from '../waitlist-signup/waitlist-signup';
+import { MedicalDisclaimer } from '../medical-disclaimer';
 import { randomCustomMaskImage } from '../custom-mask-image';
 
 const AUTO_OPENED_KEY = 'dreamseal-custom-mask-popup-opened';
 
 @Component({
   selector: 'app-custom-mask-popup',
-  imports: [WaitlistSignup],
+  imports: [WaitlistSignup, MedicalDisclaimer],
   templateUrl: './custom-mask-popup.html',
   styleUrl: './custom-mask-popup.css'
 })

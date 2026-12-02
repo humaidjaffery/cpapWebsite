@@ -1,0 +1,54 @@
+<main>
+  <a class="home" href="/">← DreamSeal</a>
+  @switch (kind) {
+    @case ('privacy') {
+      <h1>Privacy Policy</h1>
+      <p class="updated">Effective November 20, 2026</p>
+      <p>DreamSeal LLC operates this website. Contact: <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a>.</p>
+      <h2>Information we collect</h2>
+      <p>We collect your email, signup/consent timestamps and browser information. Optional survey answers include CPAP use, mask experiences, satisfaction, design preferences, name, age, city, costs, insurance and referral source.</p>
+      <h2>Use and providers</h2>
+      <p>We use submissions only for product development and waitlist updates, storing them with Google Firebase. We do not sell personal information or share it for targeted advertising.</p>
+      <h2>Optional analytics and storage</h2>
+      <p>With your consent, Google Analytics and Contentsquare use cookies and collect public-page visits, device/browser information, identifiers and interactions to help us improve the site. Contentsquare may record masked session replays. Signup fields are masked, and analytics do not run on the survey or thank-you page. Your analytics choice is stored locally. Survey references and drafts use tab storage. Our hosting provider also processes connection information to serve the site.</p>
+      <app-analytics-consent />
+      <h2 id="consumer-health-data">Consumer Health Data Privacy</h2>
+      <ng-container [ngTemplateOutlet]="healthDataPolicy" [ngTemplateOutletContext]="{ nested: true }" />
+      <h2>General retention and choices</h2>
+      <p>We delete submissions when their development/waitlist purpose ends. Email us to request access, correction, deletion, consent withdrawal or unsubscribing. Analytics providers retain data according to their configured retention periods. Browser controls can clear cookies and local storage. Material changes will be posted here.</p>
+    }
+    @case ('health') {
+      <h1>Consumer Health Data Privacy Policy</h1>
+      <p class="updated">Effective November 20, 2026</p>
+      <ng-container [ngTemplateOutlet]="healthDataPolicy" />
+    }
+    @case ('terms') {
+      <h1>Terms of Use</h1>
+      <p class="updated">Effective November 20, 2026</p>
+      <p>These terms govern your use of DreamSeal LLC’s website. By using it, you agree to these terms. If you disagree, please stop using it.</p>
+      <h2>Information and development</h2>
+      <p>Content is informational, not medical advice. Consult your doctor or sleep specialist about treatment. DreamSeal’s mask is in development, not FDA cleared or approved, and not available for sale. Concepts, features, pricing and availability may change. Joining the waitlist is free and does not create an order or guarantee a product or delivery date.</p>
+      <h2>Ownership and use</h2>
+      <p>Except for attributed legal text, website content, branding and designs belong to DreamSeal LLC or its licensors. You may view the site for personal use and share links. Other reproduction or commercial use requires permission. Do not misuse the site, interfere with its operation or attempt unauthorized access.</p>
+      <h2>Disclaimer and liability</h2>
+      <p>To the extent permitted by law, the website is provided “as is,” without warranties; DreamSeal LLC is not liable for losses arising from its use. Nothing excludes liability or consumer rights that cannot legally be excluded.</p>
+      <h2 id="survey-data">Survey data and consent</h2>
+      <p>DreamSeal asks for your consent before collecting the CPAP experience and mask preferences you choose to share in the survey. We use those answers for product development and store them with Google Firebase. To withdraw consent, email <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a> from the address you used to sign up. Read our <a href="/health-data-privacy">Consumer Health Data Privacy Policy</a> for the full details.</p>
+      <h2>Privacy, changes and contact</h2>
+      <p>Our <a href="/privacy">Privacy Policy</a> explains how we handle data and lets you change your analytics preferences. Updated terms will appear here. Questions: <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a>.</p>
+    }
+  }
+  @if (kind !== 'health') {
+    <p class="attribution">Adapted and shortened from <a href="https://github.com/Automattic/legalmattic">Automattic’s legal templates</a>. This legal text is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p>
+  }
+</main>
+
+<ng-template #healthDataPolicy let-nested="nested">
+  <h2 [class.policy-subheading]="nested" [attr.aria-level]="nested ? 3 : null">Data, source and purpose</h2>
+  <p>DreamSeal LLC collects the information you submit directly: CPAP use and duration; mask history, discomfort and satisfaction; desired improvements and mask placement preferences on a generic face template; mask costs, insurance coverage and willingness to pay. Your email, optional name, age and city may identify that information. We collect consent and completion timestamps. No face scan is collected by this website.</p>
+  <p>We use this information only for product development and waitlist updates. We ask for your consent before you submit survey answers. Survey drafts are stored temporarily in your browser tab only if you previously gave consent.</p>
+  <h2 [class.policy-subheading]="nested" [attr.aria-level]="nested ? 3 : null">Recipients</h2>
+  <p>Google Firebase stores submissions. OpenAI processes your optional name and selected answers about CPAP use, mask experience, satisfaction and suggested improvements to draft a personalized follow-up. Maileroo receives your email address, first name if provided, and the resulting message to deliver it. Access is limited to people and processors who need it for these purposes. We do not sell consumer health data or disclose submissions to advertising or analytics providers.</p>
+  <h2 [class.policy-subheading]="nested" [attr.aria-level]="nested ? 3 : null">Your choices</h2>
+  <p>Email <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a> to request confirmation of collection, access, a recipient list, deletion, consent withdrawal or unsubscribing. We verify requests using your signup email and respond within 45 days; if an additional 45 days is needed, we explain why. You can appeal a refusal through the same address; we respond to appeals within 45 days. If an appeal is denied, you can <a href="https://www.atg.wa.gov/file-complaint">contact the Washington Attorney General</a>. We do not discriminate for exercising these rights. We delete data when its stated purpose ends or following a verified deletion request, subject to applicable law.</p>
+</ng-template>

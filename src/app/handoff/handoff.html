@@ -1,0 +1,37 @@
+<main class="handoff-page">
+  <a class="brand" routerLink="/"><img src="/dreamseal_logo.png" width="40" height="40" alt="" />DreamSeal</a>
+  <div class="handoff-content">
+    <p class="eyebrow">{{ continuation ? 'Your next step' : 'You’re on the list' }}</p>
+    <h1>{{ continuation ? 'Continue with your own fit.' : 'Thank you for helping shape DreamSeal.' }}</h1>
+    <p class="intro">{{ continuation ? 'Open DreamSeal to bring your answers into the guided scanning experience.' : 'Your answers have been saved. Bring them with you when you try the DreamSeal app.' }}</p>
+    @if (state === 'loading') { <p role="status">Preparing your private link…</p> }
+    @if (state === 'ready') {
+      @if (!continuation) {
+        <img class="qr" [src]="qr" width="256" height="256" alt="Scan this QR code on your phone to continue in DreamSeal" />
+        <p class="small">Scan with your phone’s camera. One use, valid until {{ expires }}.</p>
+        <a class="secondary" [href]="link" rel="noreferrer">Open on this device</a>
+        <button type="button" class="text-button" (click)="copy()">Copy private link</button>
+      } @else {
+        <a class="primary" [href]="appLink" rel="noreferrer">Open DreamSeal</a>
+        <section class="install-note" aria-labelledby="install-title">
+          <h2 id="install-title">Don’t have the app yet?</h2>
+          <p>The app isn’t available in the App Store yet. Your waitlist place is saved, and we’ll let you know when it’s ready.</p>
+          <p class="small">If the app doesn’t open, you can return to this page. The private link expires after 10 minutes and works once.</p>
+        </section>
+      }
+      <p class="small">The link contains a temporary code. Your email, answers and face data are never included in its address.</p>
+    }
+    @if (state === 'unavailable') {
+      <p class="notice" role="status">You’re all set. App continuation is coming soon; we’ll let you know when it’s ready.</p>
+    }
+    @if (state === 'error' || state === 'expired') {
+      <p class="notice" role="alert">{{ state === 'expired' ? 'This private link has expired.' : 'We couldn’t prepare the app link.' }} Your answers are already saved.</p>
+      <button class="primary" type="button" (click)="generate()">Get a new link</button>
+    }
+    @if (state === 'missing') {
+      <p class="notice" role="alert">This link is incomplete or has already been cleared from this page. Scan the QR code again, or request a new link on the device where you completed the survey.</p>
+    }
+    @if (copied) { <p class="small" role="status">{{ copied }}</p> }
+    <a class="home" routerLink="/">Back to DreamSeal</a>
+  </div>
+</main>
