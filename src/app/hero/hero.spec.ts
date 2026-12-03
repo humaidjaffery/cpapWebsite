@@ -65,11 +65,11 @@ describe('Hero', () => {
     expect(input.getAttribute('part')).toBe('camera-controls');
   });
 
-  it('keeps one interactive viewer when switching between desktop and mobile', fakeAsync(() => {
-    const query = '(max-width: 899px), (max-height: 600px)';
+  it('uses the mask poster on mobile and restores the interactive viewer on desktop', fakeAsync(() => {
+    const query = '(max-width: 899px)';
     setMedia(query, true);
-    expect(fixture.nativeElement.querySelectorAll('model-viewer').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.mobile-mask model-viewer')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('model-viewer')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.chapter-mask').getAttribute('src')).toBe('/mask/mask-poster.webp');
     setMedia(query, false);
     expect(fixture.nativeElement.querySelectorAll('model-viewer').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.mask-visual model-viewer')).not.toBeNull();
@@ -98,6 +98,20 @@ describe('Hero', () => {
     expect(fixture.nativeElement.querySelector('.chapter-copy app-medical-disclaimer')).toBeNull();
     fixture.nativeElement.querySelector('.header-actions button').click();
     expect(fixture.nativeElement.querySelector('dialog').open).toBeTrue();
+  });
+
+  it('opens and closes the same email dialog from each chapter', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    const dialog = element.querySelector('dialog')!;
+    const buttons = element.querySelectorAll<HTMLButtonElement>('.chapter-cta');
+    expect(buttons.length).toBe(4);
+    for (const button of buttons) {
+      button.click();
+      expect(dialog.open).toBeTrue();
+      expect(dialog.querySelector('input[type=email]')).not.toBeNull();
+      dialog.querySelector<HTMLButtonElement>('.dialog-close')!.click();
+      expect(dialog.open).toBeFalse();
+    }
   });
 
   it('lands the visual on alternating sides and clamps overscroll', () => {

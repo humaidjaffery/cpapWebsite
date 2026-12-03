@@ -10,7 +10,7 @@
     </a>
     <div class="header-actions" [attr.inert]="!expandedHeader() ? '' : null">
       <a class="contact-link" href="#contact-section">Our story</a>
-      <button class="btn btn-primary" aria-label="Become a founding member" (click)="openSignup()">
+      <button class="btn btn-primary" aria-label="Become a founding member" (click)="openSignup($event)">
         <span class="full-cta-label">Become a founding member</span><span class="compact-cta-label" aria-hidden="true">Founding member</span>
       </button>
     </div>
@@ -18,10 +18,17 @@
 
   <main>
     <div class="story-track" #track>
-      <div class="story-stage" #stage>
+      <div class="story-stage" #stage [style.--scene-color]="chapters[activeChapter()].color">
+        <nav class="chapter-progress" aria-label="DreamSeal story chapters">
+          @for (chapter of chapters; track chapter.label; let i = $index) {
+            <button type="button" [class.reached]="i <= activeChapter()"
+              [attr.aria-label]="chapter.label" [attr.aria-current]="activeChapter() === i ? 'step' : null"
+              (click)="goToChapter(i)"></button>
+          }
+        </nav>
         <div class="traveling-visual">
           <div class="mask-visual" [attr.inert]="activeChapter() !== 0 ? '' : null">
-            @if (!stacked()) { <ng-container [ngTemplateOutlet]="maskViewer" /> }
+            @if (!mobileLayout() && !stacked()) { <ng-container [ngTemplateOutlet]="maskViewer" /> }
           </div>
           <div class="phone-visual" aria-hidden="true">
             <img class="phone-image" src="/photo1.png" alt="" width="753" height="1280" />
@@ -49,7 +56,8 @@
         @for (chapter of chapters; track chapter.label; let i = $index) {
           <section class="chapter-copy" [class.on]="activeChapter() === i" [class.copy-right]="i % 2 === 1"
             [attr.id]="'chapter-' + i" [attr.aria-labelledby]="'chapter-title-' + i"
-            [attr.inert]="!stacked() && activeChapter() !== i ? '' : null">
+            [attr.inert]="!stacked() && activeChapter() !== i ? '' : null"
+            [style.--chapter-color]="chapter.color">
             @if (i === 0) {
               <h1 class="chapter-title" [attr.id]="'chapter-title-' + i" [attr.aria-label]="chapter.title">
                 @for (word of chapter.words; track $index) {<span class="word" aria-hidden="true"><span [style.--word-index]="$index">{{ word }}&nbsp;</span></span>}
@@ -62,14 +70,30 @@
             <p class="chapter-body">{{ chapter.body }}</p>
             @if (i === 0) {
               <app-waitlist-signup [showPerks]="false" />
-              @if (stacked()) { <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div> }
-            } @else if (i === 1) {
-              <div class="mobile-scan"><span>Guided face scan</span><p>Scanning demo coming soon</p></div>
-            } @else {
-              <img class="mobile-phone" [src]="i === 2 ? '/photo1.png' : '/photo3.png'"
-                [alt]="i === 2 ? 'DreamSeal app concept showing a sleeping position question' : 'DreamSeal app concept showing order confirmation'"
-                width="753" height="1280" loading="lazy" />
             }
+            <div class="chapter-visual">
+              @switch (i) {
+                @case (0) {
+                  @if (mobileLayout()) {
+                    <img class="chapter-mask" src="/mask/mask-poster.webp" alt="Lavender DreamSeal CPAP mask concept"
+                      width="572" height="753" fetchpriority="high" />
+                  } @else if (stacked()) {
+                    <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div>
+                  }
+                }
+                @case (1) {
+                  <div class="chapter-scan" aria-hidden="true"></div>
+                }
+                @default {
+                  <img class="chapter-phone" [src]="i === 2 ? '/photo1.png' : '/photo3.png'"
+                    [alt]="i === 2 ? 'DreamSeal app concept showing a sleeping position question' : 'DreamSeal app concept showing order confirmation'"
+                    [width]="i === 2 ? 753 : 760" height="1280" loading="lazy" />
+                }
+              }
+            </div>
+            <button class="btn btn-primary chapter-cta" type="button" (click)="openSignup($event)">
+              Become a founding member <span aria-hidden="true">&rarr;</span>
+            </button>
           </section>
         }
         <button class="scroll-cue" [class.hidden]="activeChapter() !== 0" (click)="goToChapter(1)">
