@@ -202,7 +202,6 @@ model-viewer::part(default-progress-bar) { display: none; }
     object-fit: contain;
   }
   .chapter-visual .chapter-phone { padding: .75rem; filter: drop-shadow(0 .5rem .8rem #49275934); }
-  .chapter-mask { filter: drop-shadow(0 1rem 1.1rem #4927593d); }
   .chapter-scan {
     position: relative;
     display: grid;
@@ -261,6 +260,7 @@ model-viewer::part(default-progress-bar) { display: none; }
   .chapter-title { color: var(--mobile-ink); font-size: clamp(1.875rem, 7.6vw, 2.75rem); line-height: 1.05; text-wrap: balance; }
   .chapter-title .word > span { background: none; color: inherit; transform: none; transition: none; }
   .chapter-body { margin: .625rem 0 0; font-size: 1rem; line-height: 1.45; }
+  .mobile-mask { height: clamp(14rem, 48svh, 30rem); aspect-ratio: auto; }
   .chapter-cta {
     display: flex;
     align-items: center;
@@ -353,8 +353,7 @@ model-viewer::part(default-progress-bar) { display: none; }
     margin: 0;
     overflow: clip;
   }
-  .chapter-visual > img { height: 100%; min-height: 0; }
-  .chapter-visual .chapter-mask { width: 78%; }
+  .chapter-visual > img, .chapter-visual .mobile-mask { height: 100%; min-height: 0; }
   .chapter-title { grid-row: 2; }
   .chapter-body { grid-row: 3; }
   .chapter-cta { grid-row: 4; }

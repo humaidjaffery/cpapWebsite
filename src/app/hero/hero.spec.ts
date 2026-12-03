@@ -65,11 +65,14 @@ describe('Hero', () => {
     expect(input.getAttribute('part')).toBe('camera-controls');
   });
 
-  it('uses the mask poster on mobile and restores the interactive viewer on desktop', fakeAsync(() => {
+  it('keeps the original interactive face scan when switching between mobile and desktop', fakeAsync(() => {
     const query = '(max-width: 899px)';
+    const desktopViewer = fixture.nativeElement.querySelector('.mask-visual model-viewer');
     setMedia(query, true);
-    expect(fixture.nativeElement.querySelector('model-viewer')).toBeNull();
-    expect(fixture.nativeElement.querySelector('.chapter-mask').getAttribute('src')).toBe('/mask/mask-poster.webp');
+    const mobileViewer = fixture.nativeElement.querySelector('#chapter-0 model-viewer');
+    expect(fixture.nativeElement.querySelectorAll('model-viewer').length).toBe(1);
+    expect(mobileViewer.getAttribute('src')).toBe(desktopViewer.getAttribute('src'));
+    expect(mobileViewer.getAttribute('touch-action')).toBe('pan-y');
     setMedia(query, false);
     expect(fixture.nativeElement.querySelectorAll('model-viewer').length).toBe(1);
     expect(fixture.nativeElement.querySelector('.mask-visual model-viewer')).not.toBeNull();

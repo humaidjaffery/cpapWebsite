@@ -74,10 +74,7 @@
             <div class="chapter-visual">
               @switch (i) {
                 @case (0) {
-                  @if (mobileLayout()) {
-                    <img class="chapter-mask" src="/mask/mask-poster.webp" alt="Lavender DreamSeal CPAP mask concept"
-                      width="572" height="753" fetchpriority="high" />
-                  } @else if (stacked()) {
+                  @if (mobileLayout() || stacked()) {
                     <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div>
                   }
                 }

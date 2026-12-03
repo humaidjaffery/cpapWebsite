@@ -77,6 +77,7 @@ export class Hero implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     document.documentElement.classList.add('dreamseal-landing');
     this.zone.runOutsideAngular(() => {
+      this.loadMaskViewer();
       this.stage.nativeElement.querySelectorAll('.chapter-title').forEach(title => this.titleObserver.observe(title));
       window.addEventListener('scroll', this.requestFrame, { passive: true });
       window.addEventListener('resize', this.requestFrame, { passive: true });
@@ -118,7 +119,6 @@ export class Hero implements AfterViewInit, OnDestroy {
     const chapter = Math.round(progress);
     if (chapter !== this.activeChapter()) this.zone.run(() => this.activeChapter.set(chapter));
     if (this.mobile.matches) return;
-    this.loadMaskViewer();
     const expanded = scrollY > innerHeight * 0.18;
     if (expanded !== this.expandedHeader()) this.zone.run(() => this.expandedHeader.set(expanded));
     const stage = this.stage.nativeElement;
