@@ -74,6 +74,27 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.waitlist-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 52px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: var(--radius-button);
+  background: linear-gradient(120deg, #711795 0%, #9d42bc 52%, #b58114 100%);
+  box-shadow: 0 8px 20px rgba(92, 29, 119, 0.2);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+button.waitlist-action { line-height: inherit; }
+.waitlist-action > span { font-size: 21px; }
+
 html:has(app-survey), html:has(dialog[open]) { overflow-y: hidden; }
 
 html.dreamseal-landing { scrollbar-width: none; scrollbar-gutter: auto; }

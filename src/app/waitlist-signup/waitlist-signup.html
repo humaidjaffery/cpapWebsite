@@ -1,5 +1,5 @@
 @if (header) {
-  <a class="widget-header-cta" routerLink="/">
+  <a class="waitlist-action widget-header-cta" routerLink="/">
     Become a founding member
     <span aria-hidden="true">&rarr;</span>
   </a>
@@ -23,7 +23,7 @@
         required
       />
     </label>
-    <button type="submit" [disabled]="submitting">
+    <button class="waitlist-action" type="submit" [disabled]="submitting">
       {{ submitting ? 'Joining…' : 'Become a founding member' }}
       @if (!submitting) {<span aria-hidden="true">&rarr;</span>}
     </button>

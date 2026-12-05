@@ -88,7 +88,7 @@
                 }
               }
             </div>
-            <button class="btn btn-primary chapter-cta" type="button" (click)="openSignup($event)">
+            <button class="waitlist-action chapter-cta" type="button" (click)="openSignup($event)">
               Become a founding member <span aria-hidden="true">&rarr;</span>
             </button>
           </section>
@@ -125,7 +125,7 @@
       alt="Recorded color face scan with the DreamSeal mask concept. Drag or use arrow keys to rotate."
       camera-orbit="18deg 80deg 0.63m" camera-target="-0.004m 0.025m -0.025m"
       min-camera-orbit="auto auto 0.63m" max-camera-orbit="auto auto 0.63m"
-      field-of-view="34deg" camera-controls disable-zoom disable-pan disable-tap
+      [attr.field-of-view]="mobileLayout() ? '29deg' : '34deg'" camera-controls disable-zoom disable-pan disable-tap
       [attr.auto-rotate]="!reducedMotion() && (stacked() || activeChapter() === 0) ? '' : null"
       [attr.auto-rotate-delay]="rotationDelay()" rotation-per-second="3.75deg"
       (pointerdown)="rotationDelay.set(3000)" (keydown)="rotationDelay.set(3000)" (load)="prepareMaskViewer($event)"
