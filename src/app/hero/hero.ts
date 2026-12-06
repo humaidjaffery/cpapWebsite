@@ -5,6 +5,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { WaitlistSignup } from '../waitlist-signup/waitlist-signup';
 
+const CHAPTER_POSITION_TOLERANCE = 2;
+
 export function chapterMotion(progress: number) {
   const p = Math.max(0, Math.min(3, progress));
   const index = Math.min(2, Math.floor(p));
@@ -41,6 +43,7 @@ export class Hero implements AfterViewInit, OnDestroy {
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly layoutQueries = [this.smallLayout, this.mobile, this.mobileStory, this.reduced];
   protected readonly activeChapter = signal(0);
+  protected readonly settledPhoneChapter = signal<number | null>(null);
   protected readonly expandedHeader = signal(false);
   protected readonly rotationDelay = signal(0);
   protected readonly reducedMotion = signal(this.reduced.matches);
@@ -115,9 +118,15 @@ export class Hero implements AfterViewInit, OnDestroy {
     if (stacked !== this.stacked()) this.zone.run(() => this.stacked.set(stacked));
     if (this.mobile.matches !== this.mobileLayout()) this.zone.run(() => this.mobileLayout.set(this.mobile.matches));
     const rect = this.track.nativeElement.getBoundingClientRect();
-    const progress = Math.max(0, Math.min(this.chapters.length - 1, -rect.top / this.chapterStep()));
+    const step = this.chapterStep();
+    const progress = Math.max(0, Math.min(this.chapters.length - 1, -rect.top / step));
     const chapter = Math.round(progress);
     if (chapter !== this.activeChapter()) this.zone.run(() => this.activeChapter.set(chapter));
+    const phoneInPlace = Math.abs(progress - chapter) * step <= CHAPTER_POSITION_TOLERANCE;
+    const settledPhoneChapter = !stacked && !this.mobile.matches && chapter > 0 && phoneInPlace ? chapter : null;
+    if (settledPhoneChapter !== this.settledPhoneChapter()) {
+      this.zone.run(() => this.settledPhoneChapter.set(settledPhoneChapter));
+    }
     if (this.mobile.matches) return;
     const expanded = scrollY > innerHeight * 0.18;
     if (expanded !== this.expandedHeader()) this.zone.run(() => this.expandedHeader.set(expanded));
@@ -142,7 +151,7 @@ export class Hero implements AfterViewInit, OnDestroy {
     const chapter = snapChapter(progress, this.scrollDirection);
     if (chapter === null) return;
     const top = start + chapter * innerHeight;
-    if (Math.abs(top - scrollY) > 2) scrollTo({ top, behavior: 'smooth' });
+    if (Math.abs(top - scrollY) > CHAPTER_POSITION_TOLERANCE) scrollTo({ top, behavior: 'smooth' });
   };
 
   private loadMaskViewer(): void {

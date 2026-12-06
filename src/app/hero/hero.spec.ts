@@ -131,6 +131,32 @@ describe('Hero', () => {
     expect(chapterMotion(1.5).scale).toBeCloseTo(.93);
     expect(chapterMotion(.49999).side).toBeGreaterThan(chapterMotion(.50001).side);
   });
+
+  it('shows the desktop clusters behind the stopped phone and hides them while it travels', fakeAsync(() => {
+    const element = fixture.nativeElement as HTMLElement;
+    const track = element.querySelector('.story-track')!;
+    const bounds = spyOn(track, 'getBoundingClientRect');
+    const position = (chapter: number) => {
+      bounds.and.returnValue(new DOMRect(0, -chapter * innerHeight, innerWidth, 4 * innerHeight));
+      window.dispatchEvent(new Event('scroll'));
+      tick(20);
+      fixture.detectChanges();
+      return element.querySelector<HTMLElement>('.phone-point-clouds');
+    };
+
+    expect(position(0)).toBeNull();
+    expect(position(.75)).toBeNull();
+    expect(element.querySelector('.chapter-copy.on')?.id).toBe('chapter-1');
+    const leftClusters = position(1)!;
+    expect(leftClusters.parentElement).toBe(element.querySelector<HTMLElement>('.story-stage'));
+    expect(leftClusters.style.getPropertyValue('--cloud-side')).toBe('-1');
+    expect(position(1.25)).toBeNull();
+    const rightClusters = position(2)!;
+    expect(rightClusters).not.toBe(leftClusters);
+    expect(rightClusters.style.getPropertyValue('--cloud-side')).toBe('1');
+    tick(100);
+  }));
+
   it('starts with the centered header and no right-side chapter control', () => {
     expect(fixture.nativeElement.querySelector('.chapter-nav')).toBeNull();
     expect(fixture.nativeElement.querySelector('header').classList.contains('expanded')).toBeFalse();

@@ -54,6 +54,9 @@
         </div>
 
         @for (chapter of chapters; track chapter.label; let i = $index) {
+          @if (settledPhoneChapter() === i) {
+            <div class="phone-point-clouds has-point-clouds" [style.--cloud-side]="i % 2 === 0 ? 1 : -1" aria-hidden="true"></div>
+          }
           <section class="chapter-copy" [class.on]="activeChapter() === i" [class.copy-right]="i % 2 === 1"
             [attr.id]="'chapter-' + i" [attr.aria-labelledby]="'chapter-title-' + i"
             [attr.inert]="!stacked() && activeChapter() !== i ? '' : null"
@@ -71,7 +74,7 @@
             @if (i === 0) {
               <app-waitlist-signup [showPerks]="false" />
             }
-            <div class="chapter-visual">
+            <div class="chapter-visual" [class.has-point-clouds]="i > 0 && (stacked() || activeChapter() === i)">
               @switch (i) {
                 @case (0) {
                   @if (mobileLayout() || stacked()) {
