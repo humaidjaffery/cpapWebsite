@@ -72,11 +72,6 @@
   white-space: nowrap;
 }
 .survey-navigation .final-submit:not(:disabled):hover, .survey-navigation .final-submit:focus-visible { background-position: right center; }
-.health-consent-dialog { margin: auto; padding: 24px; width: min(480px, calc(100% - 32px)); border: 1px solid var(--waitlist-border); border-radius: var(--radius-lg); background: var(--waitlist-surface); color: var(--waitlist-text); }
-.health-consent-dialog::backdrop { background: color-mix(in srgb, var(--waitlist-background) 75%, transparent); }
-.health-consent-dialog p { margin-top: 8px; font-size: 14px; }
-.health-consent-dialog a { color: var(--primary); overflow-wrap: anywhere; }
-.health-consent-dialog .survey-navigation { flex-wrap: wrap; justify-content: end; gap: 8px; }
 .btn-submit:disabled { opacity: .65; cursor: wait; }
 .survey-footer { text-align: right; margin-top: 4px; color: var(--waitlist-muted); font-size: 13px; }
 .survey-error { font-size: 14px; line-height: 1.6; color: var(--waitlist-error); margin: 0 0 8px; }

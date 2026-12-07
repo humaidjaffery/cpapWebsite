@@ -57,19 +57,8 @@ export class Hero implements AfterViewInit, OnDestroy {
       body: "Tell us how you sleep, your comfort preferences, and what hasn’t worked before. Your answers help us design around you." },
     { label: 'Delivery', color: '#eedcc6', title: 'A tap away. Delivered to your door.',
       body: 'Your scan. Your preferences. A mask made around you, with a simple path from your iPhone to your doorstep.' }
-  ].map(chapter => ({ ...chapter, words: chapter.title.split(' ') }));
+  ];
   protected readonly stacked = signal(this.isStacked());
-  private readonly titleObserver = new ResizeObserver(entries => {
-    for (const entry of entries) {
-      const title = entry.target as HTMLElement;
-      title.style.setProperty('--title-width', `${title.clientWidth}px`);
-      title.style.setProperty('--title-height', `${title.clientHeight}px`);
-      for (const word of title.querySelectorAll<HTMLElement>('.word')) {
-        word.style.setProperty('--word-x', `${word.offsetLeft}px`);
-        word.style.setProperty('--word-y', `${word.offsetTop}px`);
-      }
-    }
-  });
   private frame = 0;
   private snapTimer?: ReturnType<typeof setTimeout>;
   private previousScroll = scrollY;
@@ -81,7 +70,6 @@ export class Hero implements AfterViewInit, OnDestroy {
     document.documentElement.classList.add('dreamseal-landing');
     this.zone.runOutsideAngular(() => {
       this.loadMaskViewer();
-      this.stage.nativeElement.querySelectorAll('.chapter-title').forEach(title => this.titleObserver.observe(title));
       window.addEventListener('scroll', this.requestFrame, { passive: true });
       window.addEventListener('resize', this.requestFrame, { passive: true });
       this.layoutQueries.forEach(query => query.addEventListener('change', this.requestFrame));
@@ -199,7 +187,6 @@ export class Hero implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     document.documentElement.classList.remove('dreamseal-landing');
-    this.titleObserver.disconnect();
     cancelAnimationFrame(this.frame);
     clearTimeout(this.snapTimer);
     window.removeEventListener('scroll', this.requestFrame);

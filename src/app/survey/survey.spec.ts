@@ -75,7 +75,7 @@ describe('Survey', () => {
     tick(400);
   }));
 
-  it('requires the terms checkbox before opening a cancellable submission confirmation', fakeAsync(() => {
+  it('requires inline consent and checks the session when submitting from the final question', fakeAsync(() => {
     fixture = TestBed.createComponent(Survey);
     fixture.detectChanges();
     tick();
@@ -95,24 +95,28 @@ describe('Survey', () => {
     expect(submit.textContent?.trim()).toBe('Submit answers');
     const checkboxes = form.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
     const [checkbox] = checkboxes;
-    const consent = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
     expect(checkboxes.length).toBe(1);
     expect(checkbox.checked).toBeFalse();
     expect(checkbox.required).toBeTrue();
+    const consent = form.querySelector('.survey-consent')!;
+    expect(consent.textContent).toContain('consent to the use of my survey answers');
+    expect(Array.from(consent.querySelectorAll('a'), link => link.getAttribute('href'))).toEqual([
+      '/terms#survey-data', '/privacy#consumer-health-data'
+    ]);
+    expect(consent.textContent).not.toContain('Google Firebase');
+    expect(fixture.nativeElement.querySelector('dialog')).toBeNull();
+
+    clearSurveySession();
     submit.click();
     fixture.detectChanges();
-    expect(submit.textContent?.trim()).toBe('Submit answers');
     expect(checkbox.validity.valueMissing).toBeTrue();
-    expect(consent.open).toBeFalse();
+    expect(form.querySelector('[role=alert]')).toBeNull();
 
     checkbox.click();
     fixture.detectChanges();
     submit.click();
-    expect(consent.open).toBeTrue();
-    consent.querySelector<HTMLButtonElement>('.back-button')!.click();
-    expect(consent.open).toBeFalse();
-    expect(submit.disabled).toBeFalse();
-    expect(form.querySelector('[role=alert]')).toBeNull();
+    fixture.detectChanges();
+    expect(form.querySelector('[role=alert]')?.textContent).toContain('signup session has expired');
   }));
 
   it('includes consent and completion timestamps with the nonempty known answers', () => {

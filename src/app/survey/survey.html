@@ -64,7 +64,7 @@
               <div class="survey-consent">
                 <label class="privacy-consent">
                   <input type="checkbox" name="privacyAccepted" [(ngModel)]="privacyAccepted" [disabled]="step !== i || submitting" required />
-                  <span>I agree to the <a href="/terms" target="_blank" rel="noopener">Terms of Use</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+                  <span>I agree to the <a href="/terms#survey-data" target="_blank" rel="noopener">Terms of Use</a> and consent to the use of my survey answers as described in the <a href="/privacy#consumer-health-data" target="_blank" rel="noopener">Privacy Policy</a>.</span>
                 </label>
               </div>
             }
@@ -83,12 +83,3 @@
     </form>
   </main>
 </div>
-
-<dialog #healthConsent class="health-consent-dialog" aria-labelledby="health-consent-title" aria-describedby="health-consent-description">
-  <h2 id="health-consent-title">Share your survey answers?</h2>
-  <p id="health-consent-description">DreamSeal collects the CPAP and mask experience, fit preferences, and cost or insurance details you choose to share for product development. Google Firebase stores your answers. OpenAI uses selected answers and your name if provided to draft a personalized follow-up, and Maileroo delivers it. To withdraw consent, email <a href="mailto:dreamsealcpap@gmail.com">dreamsealcpap@gmail.com</a>.</p>
-  <div class="survey-navigation">
-    <button type="button" class="back-button" autofocus (click)="healthConsent.close()">Cancel</button>
-    <button type="button" class="btn-submit final-submit" (click)="submitWithConsent()">Consent and submit</button>
-  </div>
-</dialog>

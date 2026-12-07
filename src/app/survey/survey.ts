@@ -1,7 +1,6 @@
 import { Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
 import { FitEditor } from './fit-editor';
 import { FitPreference, isFitPreference } from './fit-preference';
-import { WaitlistHandoff } from '../handoff/handoff.service';
 import { waitlistDatabase } from '../waitlist-database';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -52,7 +51,6 @@ export function surveyUpdate(answers: SurveyAnswers, completedAt: Timestamp) {
 export class Survey implements OnDestroy {
   @ViewChild('surveyForm') private form?: ElementRef<HTMLFormElement>;
   @ViewChild('questionStage') private stage?: ElementRef<HTMLElement>;
-  @ViewChild('healthConsent', { static: true }) private healthConsent!: ElementRef<HTMLDialogElement>;
   protected readonly questions: Question[] = [
     { field: 'usedCpap', type: 'choice', title: 'Are you currently using a CPAP mask?' },
     { field: 'cpapDuration', type: 'text', title: 'How long have you used CPAP for?', placeholder: 'e.g., 2 years, 6 months…' },
@@ -94,7 +92,7 @@ export class Survey implements OnDestroy {
   private wheelMoved = false;
   private touch?: { x: number; y: number; atTop: boolean; atBottom: boolean };
 
-  constructor(private readonly router: Router, private readonly handoff: WaitlistHandoff) {
+  constructor(private readonly router: Router) {
     this.hasSession = Boolean(this.session);
     this.restoreDraft();
   }
@@ -201,29 +199,16 @@ export class Survey implements OnDestroy {
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
   }
 
-  protected continue(): void {
+  protected async continue(): Promise<void> {
     if (this.submitting || this.transitioning) return;
     if (this.step < this.questions.length - 1) { this.move(1); return; }
     if (!this.form?.nativeElement.reportValidity()) return;
-    const dialog = this.healthConsent.nativeElement;
-    if (this.submissionDocumentId() && this.privacyAccepted && !dialog.open) dialog.showModal();
-  }
-
-  private submissionDocumentId(): string | undefined {
     const documentId = this.session?.documentId;
     if (!documentId || readSurveySession()?.documentId !== documentId) {
       this.errorMessage = 'Your signup session has expired. Join the founding program again to send your answers.';
       return;
     }
-    return documentId;
-  }
-
-  protected async submitWithConsent(): Promise<void> {
-    const dialog = this.healthConsent.nativeElement;
-    if (!dialog.open || this.submitting) return;
-    dialog.close();
-    const documentId = this.submissionDocumentId();
-    if (!documentId) return;
+    if (!this.privacyAccepted) return;
     this.submitting = true;
     this.errorMessage = '';
     try {
@@ -233,7 +218,6 @@ export class Survey implements OnDestroy {
       this.submitting = false;
       return;
     }
-    this.handoff.prepare(documentId);
     try { clearSurveySession(); } catch { /* Saving succeeded even if browser storage is unavailable. */ }
     await this.router.navigate(['/thank-you']);
   }

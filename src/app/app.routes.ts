@@ -1,6 +1,7 @@
 import { CanActivateFn, Routes } from '@angular/router';
 import { Hero } from './hero/hero';
 import { Survey } from './survey/survey';
+import { ThankYou } from './thank-you/thank-you';
 import { Handoff } from './handoff/handoff';
 import { Legal } from './legal/legal';
 import { WaitlistPage } from './waitlist-signup/waitlist-page';
@@ -33,7 +34,7 @@ export const routes: Routes = [
   { path: '', component: Hero, title: 'DreamSeal | Custom-fit CPAP masks' },
   { path: 'waitlist', component: WaitlistPage, title: 'Join the Waitlist | DreamSeal' },
   { path: 'survey', component: Survey, canActivate: [enterUntrackedPage], title: 'Your fit preferences | DreamSeal' },
-  { path: 'thank-you', component: Handoff, canActivate: [enterUntrackedPage], title: 'You’re on the list | DreamSeal' },
+  { path: 'thank-you', component: ThankYou, canActivate: [enterUntrackedPage], title: 'Book your founding member meeting | DreamSeal' },
   { path: 'continue-in-app', component: Handoff, canActivate: [enterUntrackedPage], title: 'Continue in DreamSeal' },
   { path: 'privacy', component: Legal, data: { document: 'privacy' }, title: 'Privacy Policy | DreamSeal' },
   { path: 'health-data-privacy', component: Legal, data: { document: 'health' }, title: 'Consumer Health Data Privacy Policy | DreamSeal' },

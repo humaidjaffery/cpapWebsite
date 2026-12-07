@@ -31,25 +31,9 @@
             @if (!mobileLayout() && !stacked()) { <ng-container [ngTemplateOutlet]="maskViewer" /> }
           </div>
           <div class="phone-visual" aria-hidden="true">
-            <img class="phone-image" src="/photo1.png" alt="" width="753" height="1280" />
-            <div class="scan-placeholder" [class.visible]="activeChapter() < 2">
-              <span class="app-overline">DREAMSEAL</span>
-              <h3>Let’s find your fit.</h3>
-              <p>Position your face in the guide.</p>
-              <div class="face-guide">
-                <svg viewBox="0 0 200 240" fill="none" aria-hidden="true">
-                  <path class="guide-ring" d="M100 12C44 12 20 51 24 113c3 63 30 113 76 113s73-50 76-113C180 51 156 12 100 12Z" />
-                  <path class="face-line" d="M61 96c9-7 18-7 27 0m24 0c9-7 18-7 27 0M99 99l-9 43h19m-33 25c16 12 32 12 48 0" />
-                  <path class="face-mesh" d="M33 65l139 97M31 151L164 53M53 199L146 25M53 28l94 173M25 108h150M35 155h130M60 60h80M100 12v214" />
-                </svg>
-                <span class="scan-line"></span>
-              </div>
-              <span class="scan-status"><i></i> Guided face scan</span>
-              <p class="demo-note">Scanning demo coming soon</p>
-            </div>
-            <div class="delivery-image" [class.visible]="activeChapter() === 3">
-              <img src="/photo3.png" alt="" width="760" height="1280" />
-            </div>
+            @if (!mobileLayout() && !stacked()) {
+              <ng-container [ngTemplateOutlet]="phonePreview" [ngTemplateOutletContext]="{ $implicit: activeChapter() }" />
+            }
           </div>
         </div>
 
@@ -62,32 +46,20 @@
             [attr.inert]="!stacked() && activeChapter() !== i ? '' : null"
             [style.--chapter-color]="chapter.color">
             @if (i === 0) {
-              <h1 class="chapter-title" [attr.id]="'chapter-title-' + i" [attr.aria-label]="chapter.title">
-                @for (word of chapter.words; track $index) {<span class="word" aria-hidden="true"><span [style.--word-index]="$index">{{ word }}&nbsp;</span></span>}
-              </h1>
+              <h1 class="chapter-title" [attr.id]="'chapter-title-' + i">{{ chapter.title }}</h1>
             } @else {
-              <h2 class="chapter-title" [attr.id]="'chapter-title-' + i" [attr.aria-label]="chapter.title">
-                @for (word of chapter.words; track $index) {<span class="word" aria-hidden="true"><span [style.--word-index]="$index">{{ word }}&nbsp;</span></span>}
-              </h2>
+              <h2 class="chapter-title" [attr.id]="'chapter-title-' + i">{{ chapter.title }}</h2>
             }
             <p class="chapter-body">{{ chapter.body }}</p>
             @if (i === 0) {
               <app-waitlist-signup [showPerks]="false" />
             }
             <div class="chapter-visual" [class.has-point-clouds]="i > 0 && (stacked() || activeChapter() === i)">
-              @switch (i) {
-                @case (0) {
-                  @if (mobileLayout() || stacked()) {
-                    <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div>
-                  }
-                }
-                @case (1) {
-                  <div class="chapter-scan" aria-hidden="true"></div>
-                }
-                @default {
-                  <img class="chapter-phone" [src]="i === 2 ? '/photo1.png' : '/photo3.png'"
-                    [alt]="i === 2 ? 'DreamSeal app concept showing a sleeping position question' : 'DreamSeal app concept showing order confirmation'"
-                    [width]="i === 2 ? 753 : 760" height="1280" loading="lazy" />
+              @if (mobileLayout() || stacked()) {
+                @if (i === 0) {
+                  <div class="mobile-mask"><ng-container [ngTemplateOutlet]="maskViewer" /></div>
+                } @else {
+                  <ng-container [ngTemplateOutlet]="phonePreview" [ngTemplateOutletContext]="{ $implicit: i }" />
                 }
               }
             </div>
@@ -109,8 +81,8 @@
           alt="Four DreamSeal team members standing together outdoors"
           width="2720" height="2040" loading="lazy" />
         <div class="founder-copy">
-          <p>DreamSeal began with two friends who saw how hard it can be to find a CPAP mask that fits. One of us saw it at home with his dad, and the other saw it while interning at a pulmonology clinic.</p>
-          <p>We started listening to people who use CPAP, and that research grew into <a href="https://thecpaplibrary.com">The CPAP Library</a>. Now we’re building a mask shaped around the person wearing it.</p>
+          <p>From witnessing one of our dads’ CPAP journey to the stories we heard while interning at a pulmonology clinic, we kept coming back to the same question. Why was it so hard to find a mask that fit?</p>
+          <p>We started listening to people who use CPAP, and that research grew into <a href="https://thecpaplibrary.com/">The CPAP Library</a>. Now we’re building a mask shaped around the person wearing it.</p>
         </div>
       </div>
       <p class="social-title">Follow our journey</p>
@@ -122,6 +94,29 @@
       </div>
     </footer>
   </main>
+
+  <ng-template #phonePreview let-chapter>
+    <div class="phone-preview" [class.show-delivery]="chapter === 3" role="img"
+      [attr.aria-label]="chapter < 2 ? 'DreamSeal app concept showing the guided face scan' : chapter === 2 ? 'DreamSeal app concept showing a sleeping position question' : 'DreamSeal app concept showing order confirmation'">
+      <img class="phone-image" src="/photo1.png" alt="" width="753" height="1280" />
+      <div class="scan-placeholder" [class.visible]="chapter < 2">
+        <span class="app-overline">DREAMSEAL</span>
+        <h3>Let’s find your fit.</h3>
+        <p>Position your face in the guide.</p>
+        <div class="face-guide">
+          <svg viewBox="0 0 200 240" fill="none" aria-hidden="true">
+            <path class="guide-ring" d="M100 12C44 12 20 51 24 113c3 63 30 113 76 113s73-50 76-113C180 51 156 12 100 12Z" />
+            <path class="face-line" d="M61 96c9-7 18-7 27 0m24 0c9-7 18-7 27 0M99 99l-9 43h19m-33 25c16 12 32 12 48 0" />
+            <path class="face-mesh" d="M33 65l139 97M31 151L164 53M53 199L146 25M53 28l94 173M25 108h150M35 155h130M60 60h80M100 12v214" />
+          </svg>
+          <span class="scan-line"></span>
+        </div>
+        <span class="scan-status"><i></i> Guided face scan</span>
+        <p class="demo-note">Scanning demo coming soon</p>
+      </div>
+      <img class="delivery-image" src="/photo3.png" alt="" width="760" height="1280" />
+    </div>
+  </ng-template>
 
   <ng-template #maskViewer>
     <model-viewer src="/mask/yusuf-2-color-points-face-crop.glb?v=gold-frame"

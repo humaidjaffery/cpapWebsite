@@ -1,46 +1,17 @@
-import { AfterViewInit, Component } from '@angular/core';
-
-declare global {
-  interface Window {
-    Calendly?: {
-      initInlineWidget: (options: { url: string; parentElement: HTMLElement }) => void;
-    };
-  }
-}
+import { Component } from '@angular/core';
 
 @Component({
   selector: 'app-thank-you',
-  imports: [],
   templateUrl: './thank-you.html',
-  styleUrl: './thank-you.css'
+  styles: `
+    main { width: min(100%, 64rem); margin-inline: auto; padding-block: clamp(2rem, 6vw, 4rem) 2rem; }
+    h1, p { margin-inline: auto; padding-inline: 16px; text-align: center; }
+    h1 { max-width: 24ch; margin-bottom: 16px; font-size: clamp(2rem, 5vw, 3rem); line-height: 1.15; }
+    @media (forced-colors: none) {
+      h1 { background: linear-gradient(120deg, var(--waitlist-accent), var(--waitlist-gold)); background-clip: text; color: transparent; }
+    }
+    p { max-width: 58ch; margin-bottom: 24px; font-size: clamp(1rem, 2.5vw, 1.25rem); line-height: 1.5; }
+    iframe { display: block; width: 100%; height: 700px; border: 0; }
+  `
 })
-export class ThankYou implements AfterViewInit {
-  private readonly calendlyUrl = 'https://calendly.com/humaidjaffery/dreamseal-custom-cpap-meeting';
-
-  ngAfterViewInit(): void {
-    this.loadCalendlyWidget();
-  }
-
-  private loadCalendlyWidget(): void {
-    const parentElement = document.querySelector('.calendly-inline-widget') as HTMLElement | null;
-
-    if (!parentElement) {
-      return;
-    }
-
-    if (window.Calendly) {
-      window.Calendly.initInlineWidget({
-        url: this.calendlyUrl,
-        parentElement
-      });
-      return;
-    }
-
-    if (!document.querySelector('script[src="https://assets.calendly.com/assets/external/widget.js"]')) {
-      const script = document.createElement('script');
-      script.src = 'https://assets.calendly.com/assets/external/widget.js';
-      script.async = true;
-      document.body.appendChild(script);
-    }
-  }
-}
+export class ThankYou {}
